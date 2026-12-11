@@ -1,6 +1,6 @@
 ---
 name: codex-execution-policy
-description: "Codex-only standing execution policy: pinned Go Muse first for browser and non-browser work via native OpenCode CLI; Codex-direct browser fallback only after bounded Muse unavailability. Use when Codex plans, implements, drafts, or does browser automation. Imposes no runtime, model, or browser policy on other agents."
+description: "Codex performs non-browser work directly. Browser work on live Muse Browser (127.0.0.1:9222) uses pinned opencode-go/muse-ember-1.1-free (Muse Ember 1.1 Free) first via native OpenCode CLI, then the existing ordered Codex fallback after bounded Muse unavailability. Applies only to Codex."
 ---
 
 # Codex execution policy
@@ -9,13 +9,14 @@ description: "Codex-only standing execution policy: pinned Go Muse first for bro
 
 Existing global Codex policy blocks stay strict. This skill packages them for discovery; it does not relax them. This is guidance, not OS enforcement.
 
-## Pinned Muse executor (browser and non-browser scope)
+## Codex execution routing (2026-12-11; updated to Muse Ember 1.1 Free on Muse Browser)
 
-- Codex plans, orchestrates, and independently reviews. ALL substantive execution, implementation, and drafting — browser and non-browser — MUST first use pinned `opencode-go/muse-spark-1.3-contributor` through the native OpenCode CLI, using its available permitted browser tools for browser tasks.
-- No alternate provider or model, no Zen/free endpoint, no Relay, no nested AI. Native Codex direct execution is allowed only as fallback after bounded same-pinned Muse attempts fail due to unavailability.
+- Codex performs all non-browser work directly, including planning, drafting, coding, file edits, CLI commands, builds, and non-browser tests. In mixed tasks, dispatch only the browser steps to Muse.
+- Use pinned `opencode-go/muse-ember-1.1-free` (Muse Ember 1.1 Free) through the native OpenCode CLI first for every browser step on the live unified **Muse Browser** (`127.0.0.1:9222`, shared OpenCode persistent Chrome profile, via guarded `playwright` / `chrome-devtools` MCP — keep `mcp.servers.browse` disabled), including navigation, interaction, live UI checks, and tests that launch or control a browser. After bounded attempts establish Muse unavailability, Codex continues the same authorized browser step using the existing ordered fallback. A denial or user stop ends the affected action.
+- Browser delegation uses only pinned `opencode-go/muse-ember-1.1-free` via native OpenCode Go. No alternate provider, Zen endpoint, Relay, or nested AI.
 - Send only necessary non-secret context and the authorized scope, then review actual results, diffs, and evidence.
-- A worker started with `OPENCODE_MUSE_WORKER=1` executes its assigned scope directly and never delegates or invokes another AI. Boundary example: executing a Playwright/Cypress test that launches or controls a real browser is Muse-scope browser work when dispatched to Muse via its permitted browser tools; ordinary website source edits, builds, and non-browser tests remain pinned Muse work.
-- Bounded same-pinned retries only. If Go Muse is unavailable after bounded attempts, Codex itself must directly execute the authorized task instead of stopping — non-browser work directly, browser work via the ordered fallback below; no other model, provider, Relay, or nested AI. Report honest blockers.
+- A browser worker started with `OPENCODE_MUSE_WORKER=1` performs its assigned browser step directly and never delegates.
+- If bounded attempts establish Muse unavailability, follow the browser fallback below and report the result accurately.
 - User-authorized tool I/O for planning, dispatch, evidence inspection, and review remains possible. Preserve executor attribution and provider/auth defaults.
 - Invoke with the installed PowerShell 7 launcher relative to USERPROFILE:
   `pwsh -NoProfile -File (Join-Path $env:USERPROFILE '.codex\scripts\Invoke-MuseTask.ps1') -Prompt 'task...' -WorkingDirectory (Get-Location).Path`
@@ -23,14 +24,14 @@ Existing global Codex policy blocks stay strict. This skill packages them for di
 - If the launcher is absent on another machine, require its supported setup first. Do not silently install tooling or invent a fallback.
 - Already-open chats need a fresh instruction reload for guaranteed adoption. This policy does not give web/cloud chats local CLI access.
 
-## Codex-direct browser fallback (Codex-only, only after bounded Muse unavailability; 2026-10-29 supersedes all prior Codex-direct-first and never-Muse-browser rules)
+## Codex-direct browser fallback (Codex-only, only after bounded Muse unavailability; 2026-12-11 updates pinned browser model to `opencode-go/muse-ember-1.1-free` on Muse Browser, superseding all prior Muse Spark and Codex-direct-first rules)
 
-- This fallback takes precedence over every previous Codex-direct-first and never-Muse-browser statement, including older dated memories. It applies ONLY to Codex, even if this file is copied to other clients.
-- Pinned `opencode-go/muse-spark-1.3-contributor` via native OpenCode CLI is first choice for ALL browser-use tasks: navigation, inspection, interaction, forms, browser downloads/uploads, site QA and verification, browser-control scripts required for the workflow, using its available permitted browser tools. Never bypass Muse for Codex-direct attempts while Muse remains available; no wrappers, intermediary workers, or nested AI. Only after bounded same-pinned Muse attempts fail due to unavailability does Codex itself directly attempt the same authorized browser task in the ordered fallback below. No nested AI; a Muse worker never delegates.
-- Route BEFORE dispatch: browser use and other substantive implementation/filesystem/build/standalone drafting -> the existing pinned native OpenCode Go Muse above first; Codex-direct browser fallback only after bounded Muse unavailability. Split mixed tasks along this boundary. Ordinary application/repository implementation is not browser use merely because it concerns a website.
+- This fallback takes precedence over every previous Codex-direct-first, never-Muse-browser, and Muse Spark browser-executor statement, including older dated memories. It applies ONLY to Codex, even if this file is copied to other clients.
+- Pinned `opencode-go/muse-ember-1.1-free` (Muse Ember 1.1 Free) via native OpenCode CLI is first choice for ALL browser-use tasks on the live unified **Muse Browser** (`127.0.0.1:9222`, shared OpenCode persistent Chrome profile): navigation, inspection, interaction, forms, browser downloads/uploads, site QA and verification, browser-control scripts required for the workflow, using its available permitted guarded `playwright` / `chrome-devtools` MCP browser tools. Never bypass Muse for Codex-direct attempts while Muse remains available; no wrappers, intermediary workers, or nested AI. Only after bounded same-pinned `opencode-go/muse-ember-1.1-free` attempts fail due to unavailability does Codex itself directly attempt the same authorized browser task in the ordered fallback below. No nested AI; a Muse worker never delegates.
+- Route each step separately. Codex writes website code and runs builds or unit tests directly. Muse handles live browser verification and browser-control scripts for that step.
 - Ordinary browser-automation failure under Muse automatically retries within Muse where permitted; Codex-direct fallback advances through the ordered fallback below only after Muse unavailability. Safety denies, URL blocks, user stop, auth handoff, access controls, tool restrictions, and host/tool rules remain hard stops never bypassed by Muse or any fallback.
 - No claim of OS technical enforcement, no bypass of host/tool safety, no expansion of user authorization. Already-open chats need an instruction refresh for guaranteed adoption.
-- An existing `OPENCODE_MUSE_WORKER=1` worker executes its assigned browser or non-browser scope directly and never delegates.
+- An existing `OPENCODE_MUSE_WORKER=1` worker executes its assigned browser scope directly and never delegates.
 
 ## Browser ordered fallback (Codex-only ordered fallback after bounded Muse unavailability, updated 2026-10-29)
 
@@ -52,4 +53,4 @@ Existing global Codex policy blocks stay strict. This skill packages them for di
 
 - For the `result_buffered_for_ns` final-decode symptom and related receipt
   discipline, read [references/tool-connectivity-recovery.md](references/tool-connectivity-recovery.md).
-  It preserves the pinned-Muse-first routing and hard stops above.
+  It preserves the browser-only pinned-Muse-first routing and hard stops above.

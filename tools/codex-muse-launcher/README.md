@@ -1,10 +1,10 @@
 # Codex Muse launcher
 
-These Windows PowerShell 7 scripts run an authorized task with the native OpenCode CLI using the pinned `opencode-go/muse-spark-1.3-contributor` model and attest the current-run model from a sanitized session export.
+These Windows PowerShell 7 scripts run an authorized browser task on the live unified Muse Browser (`127.0.0.1:9222`) with the native OpenCode CLI using the pinned `opencode-go/muse-ember-1.1-free` model and attest the current-run model from a sanitized session export.
 
 ## Requirements
 
-- Windows, PowerShell 7 or later (`pwsh`), and a native `opencode.exe` installed under `%APPDATA%\npm\node_modules\opencode-ai\bin` or available on `PATH`.
+- Windows, PowerShell 7 or later (`pwsh`), and a native `opencode.exe` installed under `%APPDATA%\npm\node_modules\@opencode\cli\bin` or `%APPDATA%\npm\node_modules\opencode-ai\bin`, or available on `PATH`.
 - An existing, working OpenCode configuration with access to the pinned model and the tools needed for the task. The launcher does not install OpenCode, configure providers, or set up authentication.
 - Both PowerShell files must be in the same directory. The launcher files do not contain credentials or session data.
 

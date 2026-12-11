@@ -4,7 +4,7 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$script:PinnedMuseModel = 'opencode-go/muse-spark-1.3-contributor'
+$script:PinnedMuseModel = 'opencode-go/muse-ember-1.1-free'
 $script:PinnedMuseAgent = 'build'
 
 function Get-MuseProp($obj, [string]$name) {
@@ -43,7 +43,7 @@ function Get-MuseErrorText($ErrorObject, $Event, [string]$FallbackType = '') {
 }
 
 function Resolve-MuseExe {
-  $cands = @()
+  $cands = @((Join-Path $env:APPDATA 'npm\node_modules\@opencode\cli\bin\opencode.exe'))
   $bundled = Join-Path $env:APPDATA 'npm\node_modules\opencode-ai\bin\opencode.exe'
   if (-not [string]::IsNullOrWhiteSpace($bundled)) { $cands += $bundled }
   $onPath = Get-Command -Name 'opencode.exe' -ErrorAction SilentlyContinue
@@ -54,19 +54,37 @@ function Resolve-MuseExe {
   throw 'opencode native executable (opencode.exe) not found. Refusing to pass prompts through a .cmd/.ps1 shell shim (Windows batch argument interpolation risk). Repair the opencode install; PATH and profiles were not modified.'
 }
 
+function Get-MuseOpenCodeMajor([string]$Exe) {
+  $version = (& $Exe --version 2>$null) -join ' '
+  if ($LASTEXITCODE -ne 0 -or $version -notmatch '\b(?:v)?([12])\.\d+\.\d+\b') {
+    throw 'Could not verify a supported OpenCode version for the Muse launcher.'
+  }
+  return [int]$Matches[1]
+}
+
 function Invoke-MuseChildRun {
-  param([string]$Exe, [string[]]$CliArgs, [string]$StderrFile, [ref]$ExitCode)
-  & $Exe @CliArgs 2>$StderrFile | ForEach-Object { "$_" }
-  $ExitCode.Value = $LASTEXITCODE
+  param([string]$Exe, [string[]]$CliArgs, [string]$WorkDir, [string]$StderrFile, [ref]$ExitCode)
+  Push-Location -LiteralPath $WorkDir
+  try {
+    & $Exe @CliArgs 2>$StderrFile | ForEach-Object { "$_" }
+    $ExitCode.Value = $LASTEXITCODE
+  } finally {
+    Pop-Location
+  }
 }
 
 function Invoke-MuseChildExport {
-  param([string]$Exe, [string]$SessionId, [string]$WorkDir, [string]$ExportFile, [string]$StderrFile)
+  param([string]$Exe, [string]$SessionId, [string]$WorkDir, [string]$ExportFile, [string]$StderrFile, [int]$MajorVersion)
   Push-Location -LiteralPath $WorkDir
   try {
     # NOTE: `opencode export` takes no --dir flag, so cwd is set to the task directory.
     # --sanitize redacts private transcript text; model/role/id metadata is preserved.
-    & $Exe @('export', $SessionId, '--sanitize') 2>$StderrFile > $ExportFile
+    $exportArgs = if ($MajorVersion -eq 2) {
+      @('session', 'export', $SessionId, '--sanitize')
+    } else {
+      @('export', $SessionId, '--sanitize')
+    }
+    & $Exe @exportArgs 2>$StderrFile > $ExportFile
     return $LASTEXITCODE
   } finally {
     Pop-Location
@@ -176,8 +194,12 @@ function Test-MuseCurrentAttestation {
   $byId = @{}
   foreach ($m in @($msgs)) {
     $info = Get-MuseProp $m 'info'
-    if ($null -eq $info) { continue }
-    if ([string](Get-MuseProp $info 'role') -ne 'assistant') { continue }
+    if ($null -ne $info) {
+      if ([string](Get-MuseProp $info 'role') -ne 'assistant') { continue }
+    } else {
+      if ([string](Get-MuseProp $m 'type') -ne 'assistant') { continue }
+      $info = $m
+    }
     $id = Get-MuseProp $info 'id'
     if (($id -isnot [string]) -or [string]::IsNullOrWhiteSpace($id)) { continue }
     $byId[$id] = $info
@@ -186,8 +208,14 @@ function Test-MuseCurrentAttestation {
   foreach ($cid in $CurrentIds) {
     if (-not $byId.ContainsKey($cid)) { throw "attestation: current-run message is not an assistant message in export." }
     $info = $byId[$cid]
-    $mid = Get-MuseProp $info 'modelID'
-    $pidn = Get-MuseProp $info 'providerID'
+    $model = Get-MuseProp $info 'model'
+    if ($null -eq $model) {
+      $mid = Get-MuseProp $info 'modelID'
+      $pidn = Get-MuseProp $info 'providerID'
+    } else {
+      $mid = Get-MuseProp $model 'id'
+      $pidn = Get-MuseProp $model 'providerID'
+    }
     if (($mid -isnot [string]) -or ($pidn -isnot [string]) -or [string]::IsNullOrWhiteSpace($mid) -or [string]::IsNullOrWhiteSpace($pidn)) {
       throw 'attestation: current-run message is missing model metadata.'
     }
@@ -219,7 +247,9 @@ function Invoke-MuseTaskMain {
   if (-not (Test-Path -LiteralPath $WorkingDirectory -PathType Container)) { throw "WorkingDirectory not found: $WorkingDirectory" }
   $workDir = (Resolve-Path -LiteralPath $WorkingDirectory).Path
   $exe = Resolve-MuseExe
-  $cliArgs = @('run', $message, '--model', $script:PinnedMuseModel, '--agent', $script:PinnedMuseAgent, '--dir', $workDir, '--format', 'json')
+  $majorVersion = Get-MuseOpenCodeMajor $exe
+  $cliArgs = @('run', $message, '--model', $script:PinnedMuseModel, '--agent', $script:PinnedMuseAgent, '--format', 'json')
+  if ($majorVersion -eq 1) { $cliArgs += @('--dir', $workDir) }
   foreach ($f in $Files) {
     if (-not (Test-Path -LiteralPath $f)) { throw "Attached file not found: $f" }
     $cliArgs += @('--file', $f)
@@ -243,7 +273,7 @@ function Invoke-MuseTaskMain {
       SeenError    = ''
     }
     $code = 0
-    Invoke-MuseChildRun -Exe $exe -CliArgs $cliArgs -StderrFile $errFile -ExitCode ([ref]$code) | ForEach-Object {
+    Invoke-MuseChildRun -Exe $exe -CliArgs $cliArgs -WorkDir $workDir -StderrFile $errFile -ExitCode ([ref]$code) | ForEach-Object {
       $line = "$_"
       if ([string]::IsNullOrWhiteSpace($line)) { return }
       $o = $null
@@ -267,7 +297,7 @@ function Invoke-MuseTaskMain {
     if ($state.Ids.Count -eq 0) { throw 'opencode returned no current-run assistant message ids; cannot validate model.' }
     $exportFile = Join-Path ([System.IO.Path]::GetTempPath()) ('muse-export-' + [System.Guid]::NewGuid().ToString('N') + '.json')
     try {
-      $xcode = Invoke-MuseChildExport -Exe $exe -SessionId $state.RunSessionId -WorkDir $workDir -ExportFile $exportFile -StderrFile $errFile
+      $xcode = Invoke-MuseChildExport -Exe $exe -SessionId $state.RunSessionId -WorkDir $workDir -ExportFile $exportFile -StderrFile $errFile -MajorVersion $majorVersion
       if ($xcode -ne 0) {
         $etail = ''
         if (Test-Path -LiteralPath $errFile) {

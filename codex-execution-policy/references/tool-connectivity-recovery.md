@@ -1,7 +1,7 @@
 # Tool-connectivity recovery notes
 
 These notes cover exact tool-result decode failures only. They do not change
-the pinned-Muse-first routing or any authorization boundary.
+the browser-only pinned-Muse-first routing or any authorization boundary.
 
 ## Final-decode failure after an executed command
 
