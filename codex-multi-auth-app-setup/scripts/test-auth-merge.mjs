@@ -12,13 +12,14 @@ const legacy=fs.readFileSync(path.join(here,'apply-refresh-guard.mjs'),'utf8');
 function literal(source,name){const start=source.indexOf('const '+name+' = `');assert.ok(start>=0);const end=source.indexOf('\n`;',start);assert.ok(end>start);const box={};vm.runInNewContext(source.slice(start,end+3)+'\nglobalThis.value='+name+';',box);return box.value;}
 const capture=literal(modern,'CAPTURE_HELPER');
 const helpers=['COMMON_HELPERS','MODULAR_PERSIST_HELPERS','MODULAR_AUTOSYNC_HELPERS'];
-function fixture(code,entry){
+function fixture(code,entry,extraBox={}){
  const snap={accountId:'synthetic-account',email:'fixture@example.invalid',refreshToken:'dummy-new-refresh',accessToken:'dummy-new-access',expiresAt:123456};
  const storage={accounts:[{accountId:'synthetic-account',email:'fixture@example.invalid',refreshToken:'dummy-old-refresh',accessToken:'dummy-old-access',expiresAt:1}],activeIndex:0};
  const state={accounts:[snap],activeAccountId:snap.accountId};let saves=0;
  const match=(accounts,candidate)=>{let found=accounts.map((a,i)=>({a,i})).filter(({a})=>(candidate.accountId&&a.accountId===candidate.accountId)||(candidate.email&&a.email===candidate.email)||(candidate.refreshToken&&a.refreshToken===candidate.refreshToken));return found.length===1?found[0].i:undefined;};
- const box={structuredClone,loadCodexCliState:async()=>state,findMatchingAccountIndex:match,sanitizeEmail:v=>typeof v==='string'?v.trim().toLowerCase():undefined,extractAccountId:()=>undefined,applyTokenAccountIdentity:(a,id)=>{if(id&&a.accountIdSource!=='org'&&a.accountId!==id){a.accountId=id;return true;}return false;},saveAccounts:async()=>{saves++;},saveAccountsWithRetry:async()=>{saves++;},withAccountStorageTransaction:async cb=>cb(storage,async()=>{saves++;})};
- vm.runInNewContext(code.replace('export async function','async function')+'\nglobalThis.execute='+entry+';',box);
+ const box={structuredClone,loadCodexCliState:async()=>state,findMatchingAccountIndex:match,sanitizeEmail:v=>typeof v==='string'?v.trim().toLowerCase():undefined,extractAccountId:()=>undefined,applyTokenAccountIdentity:(a,id)=>{if(id&&a.accountIdSource!=='org'&&a.accountId!==id){a.accountId=id;return true;}return false;},saveAccounts:async()=>{saves++;},saveAccountsWithRetry:async()=>{saves++;},withAccountStorageTransaction:async cb=>cb(storage,async()=>{saves++;}),...extraBox};
+ const runnable=code.replace('export async function','async function').replace(/\$\{CAPTURE_HELPER_VERSION\}/g,'CMA_CAPTURE_BACK_V2');
+ vm.runInNewContext(runnable+'\nglobalThis.execute='+entry+';',box);
  return {snap,state,storage,run:box.execute,saves:()=>saves};
 }
 test('modern capture updates rotated credentials on matched existing account',async()=>{const f=fixture(capture,'captureCodexCliAuthIntoStorage');assert.equal(await f.run(f.storage),true);assert.equal(f.storage.accounts[0].refreshToken,f.snap.refreshToken);assert.equal(f.storage.accounts[0].accessToken,f.snap.accessToken);assert.equal(f.storage.accounts[0].expiresAt,f.snap.expiresAt);});
@@ -44,4 +45,43 @@ test('conflicting apply/check flags fail before changes',()=>{const r=runGuard(p
 test('all three legacy integration points remain present',()=>{for(const marker of ['monolithic switch pre-import','monolithic app startup import','monolithic drift-sync import','modular persist pre-import','modular app startup import','modular menu drift-sync import'])assert.ok(legacy.includes(marker));});
 test('modern switch and same-account capture branches remain present',()=>{assert.ok(modern.includes('storage.activeIndex !== targetIndex'));assert.ok(modern.includes('storage.activeIndex === targetIndex'));assert.ok(modern.includes('SHARED-CANONICAL-REVISION'));assert.ok(modern.includes('refusing to downgrade'));});
 test('modern script directory uses safe file URL conversion',()=>assert.ok(modern.includes('path.dirname(fileURLToPath(import.meta.url))')));
+test('modern v2 covers all 4 modular entrypoints and ECODEXSWITCHREFRESH guard',()=>{
+ for(const marker of ['CMA_CAPTURE_BACK_V2','CMA_ACTIVE_SYNC_CAPTURE_V2','CMA_LOGIN_MENU_CAPTURE_V2','CMA_BEST_CMD_CAPTURE_V2','ECODEXSWITCHREFRESH','compareSemver','queryLatestNpmVersion']){
+  assert.ok(modern.includes(marker),'missing marker: '+marker);
+ }
+});
+test('modern capture direct auth.json read beats stale loadCodexCliState',async()=>{
+ const syntheticRt='rt-from-auth-json';
+ const syntheticAt='at-from-auth-json';
+ const authPayload=JSON.stringify({auth_mode:'chatgpt',tokens:{refresh_token:syntheticRt,access_token:syntheticAt,account_id:'synthetic-account'},email:'fixture@example.invalid'});
+ const f=fixture(capture,'captureCodexCliAuthIntoStorage',{
+  getCodexCliAuthPath:()=>'/synthetic/auth.json',
+  readFile:async()=>authPayload,
+  extractAccountEmail:()=>'fixture@example.invalid',
+  decodeJWT:()=>({exp:9999999}),
+ });
+ assert.equal(await f.run(f.storage),true);
+ assert.equal(f.storage.accounts[0].refreshToken,syntheticRt);
+ assert.equal(f.storage.accounts[0].accessToken,syntheticAt);
+ assert.equal(f.storage.accounts[0].expiresAt,9999999000);
+});
+test('modern capture matches org account uniquely via codexCliAccountIdFor without mutating org id',async()=>{
+ const f=fixture(capture,'captureCodexCliAuthIntoStorage',{
+  codexCliAccountIdFor:(acc)=>acc.accountId==='org-123'?'ws-mapped-uuid':acc.accountId,
+ });
+ f.storage.accounts[0].accountId='org-123';
+ f.storage.accounts[0].accountIdSource='org';
+ f.storage.accounts[0].email=undefined;
+ f.snap.accountId='ws-mapped-uuid';
+ f.snap.email=undefined;
+ f.state.activeAccountId='ws-mapped-uuid';
+ assert.equal(await f.run(f.storage),true);
+ assert.equal(f.storage.accounts[0].refreshToken,'dummy-new-refresh');
+ assert.equal(f.storage.accounts[0].accountId,'org-123');
+});
+test('modern capture refuses conflicting --apply and --check flags',()=>{
+ const r=spawnSync(process.execPath,[path.join(here,'apply-setup.mjs'),'--apply','--check'],{encoding:'utf8',timeout:10000});
+ assert.equal(r.status,1);
+ assert.match(r.stderr,/not both/);
+});
 test.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));

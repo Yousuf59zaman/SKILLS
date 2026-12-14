@@ -1,6 +1,6 @@
 ---
 name: codex-multi-auth-app-setup
-description: "Install and verify the codex-multi-auth 2.6.0 capture-back fix plus the new-ChatGPT-desktop-app launcher so account switching survives refresh-token rotation and the app re-reads ~/.codex/auth.json after a switch. Use when Yousuf wants to reproduce this working state on another machine (e.g. office laptop), after a fresh `npm i -g codex-multi-auth@latest`, after `codex app` says \"Codex Desktop not found\" for the Store/MSIX ChatGPT app, or when `Get-Process Codex,codex` failed to actually stop the desktop app. Also handle requests using the former skill name codex-multi-auth-refresh-guard."
+description: "Update global `codex-multi-auth` to latest npm release and apply/verify the full capture-back v2 + switch-safety patch plus the new-ChatGPT-desktop-app launcher so switching accounts ALWAYS saves any rotated token from `~/.codex/auth.json` back into `~/.codex/multi-auth/openai-codex-accounts.json` BEFORE switching away. Use when Yousuf asks to update codex-multi-auth, check/fix codex-multi-auth capture-back or refresh-token loss on switch, run `npm i -g codex-multi-auth@latest` safely, reproduce the working multi-auth + desktop-app state on another machine, or fix `codex app` / `OpenAI.Codex` MSIX launching. Also handles requests using the former skill name codex-multi-auth-refresh-guard."
 ---
 
 # Codex Multi Auth + ChatGPT Desktop App Setup
@@ -21,22 +21,20 @@ Reproduces the working multi-auth + desktop-app state from the dev laptop onto
 another machine (office laptop). It does three things, all idempotent, and then
 verifies with an isolated test — no live tokens are touched or printed.
 
-1. **Capture-back patch** for `codex-multi-auth` 2.6.0. The 2.6.0 `switch`
-   command dropped the pre-switch read of live `~/.codex/auth.json`, so a
-   refresh-token rotation done by the ChatGPT desktop app was lost on the next
-   switch. This re-adds `captureCodexCliAuthIntoStorage()` into
-   `dist/lib/codex-manager/persist-selected-account.js` so the *outgoing*
-   account's rotated refresh token is written back to the store before auth.json
-   is overwritten.
-2. **`codex-app` launcher** (`codex-app.ps1` + `codex-app.cmd`) on PATH. `codex
-   app` (the `@openai/codex` CLI, even 0.144.1) only detects the non-Store
+1. **Update + Capture-Back v2 + Switch-Safety patch** for modern `codex-multi-auth` (`>= 2.6.0`, verified on `2.25.0` and `2.28.0`). Upstream `codex-multi-auth` overwrites `~/.codex/auth.json` without first capturing tokens that Codex CLI or ChatGPT Desktop rotated in `~/.codex/auth.json`, so the outgoing account's refresh token goes dead on the next switch. This skill:
+   - Upgrades `codex-multi-auth` to npm `@latest` when `--upgrade` is passed (actually compares installed semver vs npm `latest`, rather than skipping once `>= 2.6.0`).
+   - Transactionally validates all anchors before editing, backs up every file, and patches **all 4 modern modular entrypoints**:
+     - `dist/lib/codex-manager/persist-selected-account.js` (`switch`, `best`, login dashboard switch/restore): adds `captureCodexCliAuthIntoStorage()` (`CMA_CAPTURE_BACK_V2`) reading `~/.codex/auth.json` **directly first** (so a stale `accounts.json` cannot shadow it, with safe `#700` org-vs-workspace ID fallback and org-identity preservation), persists any rotated outgoing token **before** mutating `activeIndex` or refreshing the target account, and enforces the `ECODEXSWITCHREFRESH` manual-switch guard so a failed target refresh never clobbers a working `auth.json` while still preserving the outgoing rotated token.
+     - `dist/lib/codex-manager/active-account-sync.js` (`autoSyncActiveAccountToCodex`): absorbs rotated `auth.json` tokens into `openai-codex-accounts.json` before startup/wrapper auto-sync checks expiry or mirrors tokens back.
+     - `dist/lib/codex-manager/login-menu-data.js` (`syncCodexCliActiveSelectionIfDrifted`): captures rotated `auth.json` tokens into `openai-codex-accounts.json` before `codex-multi-auth login` drift-sync writes `auth.json`.
+     - `dist/lib/codex-manager/commands/best.js` (`runBestCommand`): captures rotated `auth.json` tokens before `codex-multi-auth best --live` probes accounts.
+2. **`codex-app` launcher** (`codex-app.ps1` + `codex-app.cmd` + `codex-stop-all.cmd`) on PATH. `codex
+   app` (the `@openai/codex` CLI) only detects the non-Store
    "Codex" installer; the new ChatGPT desktop app is the Microsoft Store MSIX
    package `OpenAI.Codex` (`ChatGPT.exe`), invisible to that detector. The
    launcher starts it by AppUserModelID and stops `ChatGPT.exe` + `codex.exe`
-   (never `ChatGPT Classic.exe`).
-3. **Versions** — ensures `codex-multi-auth` is ≥ 2.6.0. (`@openai/codex` is
-   upgraded only with `--upgrade-codex`, since the app itself is the MSIX
-   package and the CLI version is secondary.)
+   (never `ChatGPT Classic.exe`), with strict `SHARED-CANONICAL-REVISION` no-downgrade checks.
+3. **7-scenario isolated verification (`verify-capture-back.mjs`)** — proves direct `auth.json` capture, `auth.json` beating stale `accounts.json`, full `persistAndSyncSelectedAccount` switch (Acc 1 → Acc 2), refused `ECODEXSWITCHREFRESH` switch preserving both `auth.json` and outgoing rotated token, `autoSyncActiveAccountToCodex`, `syncCodexCliActiveSelectionIfDrifted`, AND a real `codex-multi-auth switch 2` CLI subprocess in a pure `os.tmpdir()` sandbox (zero live auth reads/writes, zero network traffic, zero printed tokens).
 
 ## Workflow
 
@@ -59,19 +57,26 @@ If `%USERPROFILE%\.paseo\codex-shared-bridge\routing-enabled.json` exists, prese
 
 ## Commands
 
-Dry-run (report only, no writes):
+Dry-run (check current version + patch status + launcher status, no writes):
 
 ```powershell
 node "$env:USERPROFILE\.codex\skills\codex-multi-auth-app-setup\scripts\apply-setup.mjs" --check
+node "$env:USERPROFILE\.codex\skills\codex-multi-auth-app-setup\scripts\apply-setup.mjs" --check --upgrade
 ```
 
-Apply everything (patch + launcher + verify):
+One-step **update `codex-multi-auth` to `@latest` + apply capture-back v2 across all 4 modules + verify** (recommended whenever updating `codex-multi-auth`):
+
+```powershell
+node "$env:USERPROFILE\.codex\skills\codex-multi-auth-app-setup\scripts\apply-setup.mjs" --apply --upgrade
+```
+
+Apply capture-back v2 patch + launcher + verify on the currently installed version (without npm upgrade):
 
 ```powershell
 node "$env:USERPROFILE\.codex\skills\codex-multi-auth-app-setup\scripts\apply-setup.mjs" --apply
 ```
 
-Also upgrade `codex-multi-auth` and `@openai/codex` to latest before patching:
+Also upgrade `@openai/codex` CLI alongside `codex-multi-auth`:
 
 ```powershell
 node "$env:USERPROFILE\.codex\skills\codex-multi-auth-app-setup\scripts\apply-setup.mjs" --apply --upgrade --upgrade-codex
