@@ -1,10 +1,12 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 # MuseTaskCore.ps1 — private implementation for Invoke-MuseTask.ps1. Dot-source only; no top-level execution.
-# Public surface stays fixed: pinned model/agent below, native opencode.exe only, no model/exe override.
+# Public surface stays fixed: primary opencode-go/muse-ember-1.1-free with conditional fallback to
+# opencode-go/deepseek-v4.1-flash (DeepSeek V4.1 Flash 1017) ONLY when primary fails; native opencode.exe only, no model/exe override.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $script:PinnedMuseModel = 'opencode-go/muse-ember-1.1-free'
+$script:FallbackMuseModel = 'opencode-go/deepseek-v4.1-flash'
 $script:PinnedMuseAgent = 'build'
 
 function Get-MuseProp($obj, [string]$name) {
@@ -170,6 +172,7 @@ function Add-MuseStreamEvent {
   }
   $isTool = ($partType -eq 'tool') -or ($otype -like '*tool*')
   if ($isTool) {
+    $State.HadToolCalls = $true
     if ($null -ne $mid) { [void]$State.Ids.Add($mid) }
     $tname = Get-MuseProp $part 'tool'
     if (($tname -isnot [string]) -or [string]::IsNullOrWhiteSpace($tname)) { $tname = Get-MuseProp $o 'tool' }
@@ -186,7 +189,8 @@ function Add-MuseStreamEvent {
 function Test-MuseCurrentAttestation {
   param(
     [Parameter(Mandatory = $true)][string]$ExportJson,
-    [Parameter(Mandatory = $true)][System.Collections.Generic.HashSet[string]]$CurrentIds
+    [Parameter(Mandatory = $true)][System.Collections.Generic.HashSet[string]]$CurrentIds,
+    [string]$ExpectedModel = $script:PinnedMuseModel
   )
   $obj = $ExportJson | ConvertFrom-Json -ErrorAction Stop
   $msgs = Get-MuseProp $obj 'messages'
@@ -219,9 +223,93 @@ function Test-MuseCurrentAttestation {
     if (($mid -isnot [string]) -or ($pidn -isnot [string]) -or [string]::IsNullOrWhiteSpace($mid) -or [string]::IsNullOrWhiteSpace($pidn)) {
       throw 'attestation: current-run message is missing model metadata.'
     }
-    if ("$pidn/$mid" -ne $script:PinnedMuseModel) {
-      throw "attestation: current-run message used an unexpected model (expected $script:PinnedMuseModel)."
+    if ("$pidn/$mid" -ne $ExpectedModel) {
+      throw "attestation: current-run message used an unexpected model (expected $ExpectedModel, got $pidn/$mid)."
     }
+  }
+}
+
+function Test-MuseFallbackEligible {
+  param(
+    [string]$ErrorMessage = '',
+    [hashtable]$State = $null
+  )
+  if ($null -ne $State -and $State.PermissionRejected) { return $false }
+  if ([string]::IsNullOrWhiteSpace($ErrorMessage)) { return $true }
+  if ($ErrorMessage -match '(?i)(permission\s+requested|auto-rejecting|user\s+stop|aborted|cancelled|canceled|access\s+denied|safety\s+deni|url[- ]policy)') {
+    return $false
+  }
+  return $true
+}
+
+function Invoke-MuseSingleAttempt {
+  param(
+    [Parameter(Mandatory = $true)][string]$Exe,
+    [Parameter(Mandatory = $true)][int]$MajorVersion,
+    [Parameter(Mandatory = $true)][string]$Model,
+    [Parameter(Mandatory = $true)][string]$Message,
+    [Parameter(Mandatory = $true)][string]$WorkDir,
+    [string]$ExplicitSession = '',
+    [string[]]$Files = @(),
+    [bool]$AutoApprove = $false,
+    [Parameter(Mandatory = $true)][hashtable]$State
+  )
+  $cliArgs = @('run', $Message, '--model', $Model, '--agent', $script:PinnedMuseAgent, '--format', 'json')
+  if ($MajorVersion -eq 1) { $cliArgs += @('--dir', $WorkDir) }
+  foreach ($f in $Files) {
+    $cliArgs += @('--file', $f)
+  }
+  if (-not [string]::IsNullOrWhiteSpace($ExplicitSession)) {
+    $cliArgs += @('--session', $ExplicitSession)
+  }
+  if ($AutoApprove) { $cliArgs += '--auto' }
+
+  $errFile = Join-Path ([System.IO.Path]::GetTempPath()) ('muse-run-err-' + [System.Guid]::NewGuid().ToString('N') + '.log')
+  try {
+    $code = 0
+    Invoke-MuseChildRun -Exe $Exe -CliArgs $cliArgs -WorkDir $WorkDir -StderrFile $errFile -ExitCode ([ref]$code) | ForEach-Object {
+      $line = "$_"
+      if ([string]::IsNullOrWhiteSpace($line)) { return }
+      $o = $null
+      try { $o = $line | ConvertFrom-Json -ErrorAction Stop } catch {
+        if (($line -match 'permission requested') -and ($line -match 'auto-rejecting')) {
+          $State.PermissionRejected = $true
+          Write-Output '[muse:warning] noninteractive OpenCode automatically rejected an approval request; interactive authorization is needed.'
+        }
+        return
+      }
+      foreach ($ln in (Add-MuseStreamEvent -Event $o -State $State)) { Write-Output $ln }
+    }
+    if ($code -ne 0) {
+      $tail = ''
+      if (Test-Path -LiteralPath $errFile) {
+        $tail = Sanitize-MuseText ((Get-Content -LiteralPath $errFile -Raw -ErrorAction SilentlyContinue) ?? '') 2000
+      }
+      throw "opencode run exited $code. $tail"
+    }
+    if ($State.SeenError -ne '') { throw "opencode reported error: $($State.SeenError)" }
+    Confirm-MuseChildStderr -StderrFile $errFile
+    if ($State.Text.Length -eq 0) { throw 'opencode returned no assistant text (no-response).' }
+    if ([string]::IsNullOrWhiteSpace($State.RunSessionId)) { throw 'opencode returned no session id; cannot validate model.' }
+    if ($State.Ids.Count -eq 0) { throw 'opencode returned no current-run assistant message ids; cannot validate model.' }
+    $exportFile = Join-Path ([System.IO.Path]::GetTempPath()) ('muse-export-' + [System.Guid]::NewGuid().ToString('N') + '.json')
+    try {
+      $xcode = Invoke-MuseChildExport -Exe $Exe -SessionId $State.RunSessionId -WorkDir $WorkDir -ExportFile $exportFile -StderrFile $errFile -MajorVersion $MajorVersion
+      if ($xcode -ne 0) {
+        $etail = ''
+        if (Test-Path -LiteralPath $errFile) {
+          $etail = Sanitize-MuseText ((Get-Content -LiteralPath $errFile -Raw -ErrorAction SilentlyContinue) ?? '') 500
+        }
+        throw "opencode export exited $xcode. $etail"
+      }
+      $exportRaw = Get-Content -LiteralPath $exportFile -Raw -Encoding utf8
+      if ([string]::IsNullOrWhiteSpace($exportRaw)) { throw 'opencode export returned empty data.' }
+      Test-MuseCurrentAttestation -ExportJson $exportRaw -CurrentIds $State.Ids -ExpectedModel $Model
+    } finally {
+      Remove-Item -LiteralPath $exportFile -Force -ErrorAction SilentlyContinue
+    }
+  } finally {
+    Remove-Item -LiteralPath $errFile -Force -ErrorAction SilentlyContinue
   }
 }
 
@@ -246,75 +334,60 @@ function Invoke-MuseTaskMain {
   if ([string]::IsNullOrWhiteSpace($WorkingDirectory)) { $WorkingDirectory = (Get-Location).Path }
   if (-not (Test-Path -LiteralPath $WorkingDirectory -PathType Container)) { throw "WorkingDirectory not found: $WorkingDirectory" }
   $workDir = (Resolve-Path -LiteralPath $WorkingDirectory).Path
-  $exe = Resolve-MuseExe
-  $majorVersion = Get-MuseOpenCodeMajor $exe
-  $cliArgs = @('run', $message, '--model', $script:PinnedMuseModel, '--agent', $script:PinnedMuseAgent, '--format', 'json')
-  if ($majorVersion -eq 1) { $cliArgs += @('--dir', $workDir) }
   foreach ($f in $Files) {
     if (-not (Test-Path -LiteralPath $f)) { throw "Attached file not found: $f" }
-    $cliArgs += @('--file', $f)
   }
-  $explicitSession = ''
-  if (-not [string]::IsNullOrWhiteSpace($SessionId)) {
-    $explicitSession = $SessionId.Trim()
-    $cliArgs += @('--session', $explicitSession)
-  }
-  if ($AutoApprove) { $cliArgs += '--auto' }
+  $explicitSession = if (-not [string]::IsNullOrWhiteSpace($SessionId)) { $SessionId.Trim() } else { '' }
+  $exe = Resolve-MuseExe
+  $majorVersion = Get-MuseOpenCodeMajor $exe
 
   $hadVar = Test-Path 'env:OPENCODE_MUSE_WORKER'
   $oldVar = if ($hadVar) { $env:OPENCODE_MUSE_WORKER } else { $null }
   $env:OPENCODE_MUSE_WORKER = '1'
-  $errFile = Join-Path ([System.IO.Path]::GetTempPath()) ('muse-run-err-' + [System.Guid]::NewGuid().ToString('N') + '.log')
   try {
-    $state = @{
-      Text         = (New-Object System.Text.StringBuilder)
-      Ids          = (New-Object System.Collections.Generic.HashSet[string])
-      RunSessionId = $explicitSession
-      SeenError    = ''
+    $primaryState = @{
+      Text               = (New-Object System.Text.StringBuilder)
+      Ids                = (New-Object System.Collections.Generic.HashSet[string])
+      RunSessionId       = $explicitSession
+      SeenError          = ''
+      HadToolCalls       = $false
+      PermissionRejected = $false
     }
-    $code = 0
-    Invoke-MuseChildRun -Exe $exe -CliArgs $cliArgs -WorkDir $workDir -StderrFile $errFile -ExitCode ([ref]$code) | ForEach-Object {
-      $line = "$_"
-      if ([string]::IsNullOrWhiteSpace($line)) { return }
-      $o = $null
-      try { $o = $line | ConvertFrom-Json -ErrorAction Stop } catch {
-        if (($line -match 'permission requested') -and ($line -match 'auto-rejecting')) { Write-Output '[muse:warning] noninteractive OpenCode automatically rejected an approval request; interactive authorization is needed.' }
-        return
-      }
-      foreach ($ln in (Add-MuseStreamEvent -Event $o -State $state)) { Write-Output $ln }
-    }
-    if ($code -ne 0) {
-      $tail = ''
-      if (Test-Path -LiteralPath $errFile) {
-        $tail = Sanitize-MuseText ((Get-Content -LiteralPath $errFile -Raw -ErrorAction SilentlyContinue) ?? '') 2000
-      }
-      throw "opencode run exited $code. $tail"
-    }
-    if ($state.SeenError -ne '') { throw "opencode reported error: $($state.SeenError)" }
-    Confirm-MuseChildStderr -StderrFile $errFile
-    if ($state.Text.Length -eq 0) { throw 'opencode returned no assistant text (no-response).' }
-    if ([string]::IsNullOrWhiteSpace($state.RunSessionId)) { throw 'opencode returned no session id; cannot validate model.' }
-    if ($state.Ids.Count -eq 0) { throw 'opencode returned no current-run assistant message ids; cannot validate model.' }
-    $exportFile = Join-Path ([System.IO.Path]::GetTempPath()) ('muse-export-' + [System.Guid]::NewGuid().ToString('N') + '.json')
     try {
-      $xcode = Invoke-MuseChildExport -Exe $exe -SessionId $state.RunSessionId -WorkDir $workDir -ExportFile $exportFile -StderrFile $errFile -MajorVersion $majorVersion
-      if ($xcode -ne 0) {
-        $etail = ''
-        if (Test-Path -LiteralPath $errFile) {
-          $etail = Sanitize-MuseText ((Get-Content -LiteralPath $errFile -Raw -ErrorAction SilentlyContinue) ?? '') 500
-        }
-        throw "opencode export exited $xcode. $etail"
+      Invoke-MuseSingleAttempt -Exe $exe -MajorVersion $majorVersion -Model $script:PinnedMuseModel -Message $message -WorkDir $workDir -ExplicitSession $explicitSession -Files $Files -AutoApprove:$AutoApprove -State $primaryState
+      Write-Output ("MUSE_MODEL=" + $script:PinnedMuseModel)
+      Write-Output ("MUSE_SESSION=" + $primaryState.RunSessionId)
+      return
+    } catch {
+      $primaryErr = Sanitize-MuseText ([string]$_.Exception.Message) 500
+      if (-not (Test-MuseFallbackEligible -ErrorMessage $primaryErr -State $primaryState)) {
+        throw
       }
-      $exportRaw = Get-Content -LiteralPath $exportFile -Raw -Encoding utf8
-      if ([string]::IsNullOrWhiteSpace($exportRaw)) { throw 'opencode export returned empty data.' }
-      Test-MuseCurrentAttestation -ExportJson $exportRaw -CurrentIds $state.Ids
-    } finally {
-      Remove-Item -LiteralPath $exportFile -Force -ErrorAction SilentlyContinue
+      if ($primaryState.HadToolCalls -and [string]::IsNullOrWhiteSpace($primaryState.RunSessionId)) {
+        throw
+      }
+      Write-Output ("[muse:fallback] primary $($script:PinnedMuseModel) failed ($primaryErr); retrying with fallback $($script:FallbackMuseModel) (DeepSeek V4.1 Flash 1017).")
+      $fallbackSession = if ($primaryState.HadToolCalls) { $primaryState.RunSessionId } else { $explicitSession }
+      $fallbackMessage = if ($primaryState.HadToolCalls) {
+        "The primary browser model ($($script:PinnedMuseModel)) errored mid-task. Inspect existing browser and session state first, do not repeat already-completed side-effecting actions, and complete the remaining authorized steps of the user's request."
+      } else {
+        $message
+      }
+      $fallbackFiles = if ($primaryState.HadToolCalls) { @() } else { $Files }
+      $fallbackState = @{
+        Text               = (New-Object System.Text.StringBuilder)
+        Ids                = (New-Object System.Collections.Generic.HashSet[string])
+        RunSessionId       = $fallbackSession
+        SeenError          = ''
+        HadToolCalls       = $false
+        PermissionRejected = $false
+      }
+      Invoke-MuseSingleAttempt -Exe $exe -MajorVersion $majorVersion -Model $script:FallbackMuseModel -Message $fallbackMessage -WorkDir $workDir -ExplicitSession $fallbackSession -Files $fallbackFiles -AutoApprove:$AutoApprove -State $fallbackState
+      Write-Output ("MUSE_MODEL=" + $script:FallbackMuseModel)
+      Write-Output ("MUSE_FALLBACK_USED=true")
+      Write-Output ("MUSE_SESSION=" + $fallbackState.RunSessionId)
     }
-    Write-Output ("MUSE_MODEL=" + $script:PinnedMuseModel)
-    Write-Output ("MUSE_SESSION=" + $state.RunSessionId)
   } finally {
     if ($hadVar) { $env:OPENCODE_MUSE_WORKER = $oldVar } else { Remove-Item 'env:OPENCODE_MUSE_WORKER' -ErrorAction SilentlyContinue }
-    Remove-Item -LiteralPath $errFile -Force -ErrorAction SilentlyContinue
   }
 }

@@ -1,6 +1,6 @@
 # Codex Muse launcher
 
-These Windows PowerShell 7 scripts run an authorized browser task on the live unified Muse Browser (`127.0.0.1:9222`) with the native OpenCode CLI using the pinned `opencode-go/muse-ember-1.1-free` model and attest the current-run model from a sanitized session export.
+These Windows PowerShell 7 scripts run an authorized browser task on the live unified Muse Browser (`127.0.0.1:9222`) with the native OpenCode CLI using the pinned `opencode-go/muse-ember-1.1-free` model first, automatically falling back to `opencode-go/deepseek-v4.1-flash` (`DeepSeek V4.1 Flash 1017`) ONLY if `muse-ember-1.1-free` fails, and attest the exact current-run model from a sanitized session export.
 
 ## Requirements
 
