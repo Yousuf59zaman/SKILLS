@@ -846,11 +846,7 @@ async function reuseExistingJob(locations, existing, input, matchedBy) {
     && normalizedRoute(existing.job.memory_file) === normalizedRoute(desiredMemory)
     && previousGroup !== desiredGroup,
   );
-  const specificityUpgrade = Boolean(
-    mappedRoute
-    && !['favorite', 'others'].includes(mappedRoute.category)
-    && (!existingMappedRoute || ['favorite', 'others'].includes(existingMappedRoute.category)),
-  );
+  const specificityUpgrade = mappedRoute && mappedRoute.priority < (existingMappedRoute?.priority ?? Infinity);
   const routeChanged = (input.route_override === true || mapCorrectionRequired || specificityUpgrade)
     && existing.state !== 'processing'
     && desiredGroup

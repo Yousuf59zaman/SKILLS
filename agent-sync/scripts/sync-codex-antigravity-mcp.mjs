@@ -238,13 +238,39 @@ function stripJsoncComments(text) {
   return out;
 }
 
+function isOpencodeServerEntry(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  return Boolean(
+    Array.isArray(value.command) ||
+    typeof value.url === 'string' ||
+    value.type === 'local' ||
+    value.type === 'remote'
+  );
+}
+
 function readOpencodeMcp(file) {
   const text = readTextIfExists(file);
   if (!text.trim()) return { text, raw: { mcp: {} }, servers: new Map() };
   const cleaned = stripJsoncComments(text);
   const raw = JSON.parse(cleaned);
   if (!raw.mcp || typeof raw.mcp !== 'object') raw.mcp = {};
-  return { text, raw, servers: new Map(Object.entries(raw.mcp)) };
+  const servers = new Map();
+  for (const [key, value] of Object.entries(raw.mcp)) {
+    // OpenCode can also contain a nested mcp.servers map (e.g., disabled browse MCP).
+    // Treat nested entries as declared servers without misparsing the container key "servers" as an empty MCP.
+    if (key === 'servers' && value && typeof value === 'object' && !Array.isArray(value) && !isOpencodeServerEntry(value)) {
+      for (const [nestedName, nestedValue] of Object.entries(value)) {
+        if (isOpencodeServerEntry(nestedValue) && !servers.has(nestedName)) {
+          servers.set(nestedName, nestedValue);
+        }
+      }
+      continue;
+    }
+    if (isOpencodeServerEntry(value)) {
+      servers.set(key, value);
+    }
+  }
+  return { text, raw, servers };
 }
 
 // Claude Code stores MCP servers in ~/.claude.json under the "mcpServers" object.

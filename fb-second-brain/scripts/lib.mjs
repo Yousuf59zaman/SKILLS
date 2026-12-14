@@ -25,109 +25,6 @@ const PERCEPTUAL_IMAGE_EXTENSIONS = new Set([
 
 export const DEFAULT_WORKSPACE = 'C:\\Users\\User\\.openclaw\\workspace';
 
-export const ACTIVE_ROUTES = Object.freeze({
-  'story-post': {
-    fb_group: 'Story-Post boi',
-    memory_file: 'memory/story-boi.md',
-  },
-  'meme-template': {
-    fb_group: 'Meme-template boi',
-    memory_file: 'memory/meme-boi.md',
-  },
-  funny: {
-    fb_group: 'meme boi',
-    memory_file: 'memory/funny-posts.md',
-  },
-  'caption-song': {
-    fb_group: 'caption-pose-song boi',
-    memory_file: 'memory/captions.md',
-  },
-  travel: {
-    fb_group: 'Travel-Ghuraghuri boi',
-    memory_file: 'memory/travel.md',
-  },
-  'food-health': {
-    fb_group: 'Food-Health-vlog',
-    memory_file: 'memory/food.md',
-  },
-  'gift-shopping': {
-    fb_group: 'Gift-shopping-biye boi',
-    memory_file: 'memory/gift-boi.md',
-  },
-  relationship: {
-    fb_group: 'Gift-shopping-biye boi',
-    memory_file: 'memory/relationship-lines.md',
-  },
-  'ghotona-kobita': {
-    fb_group: 'Ghotona-Kobita boi',
-    memory_file: 'memory/ghotona-boi.md',
-  },
-  perform: {
-    fb_group: 'Perform boi',
-    memory_file: 'memory/perform-book.md',
-  },
-  favorite: {
-    fb_group: 'Favorite boi',
-    memory_file: 'memory/favorite-posts.md',
-  },
-  others: {
-    fb_group: 'Others boi',
-    memory_file: 'memory/others-boi.md',
-  },
-});
-
-// An active Messenger destination is ultimately chosen by the narrow memory
-// home, not by a broad keyword category. This covers every file in the
-// authoritative memory/group map, including the narrower homes within a
-// category such as punchlines, audio, food-to-try, and marriage rules.
-const ACTIVE_MEMORY_FILE_ROUTE_ENTRIES = Object.freeze([
-  ['memory/story-boi.md', 'story-post'],
-  ['memory/meme-boi.md', 'meme-template'],
-  ['memory/funny-posts.md', 'funny'],
-  ['memory/punchlines.md', 'funny'],
-  ['memory/office-funny-prompts.md', 'funny'],
-  ['memory/friend-group-funny-prompts.md', 'funny'],
-  ['memory/captions.md', 'caption-song'],
-  ['memory/song-boi.md', 'caption-song'],
-  ['memory/audio.md', 'caption-song'],
-  ['memory/travel.md', 'travel'],
-  ['memory/travel-photogenic-places.md', 'travel'],
-  ['memory/food.md', 'food-health'],
-  ['memory/food-to-try.md', 'food-health'],
-  ['memory/gift-boi.md', 'gift-shopping'],
-  ['memory/wife-shopping-references.md', 'gift-shopping'],
-  ['memory/baby-gift-ideas.md', 'gift-shopping'],
-  ['memory/self-clothing-references.md', 'gift-shopping'],
-  ['memory/crush-lines.md', 'relationship'],
-  ['memory/relationship-lines.md', 'relationship'],
-  ['memory/relationship-drama-prompts.md', 'relationship'],
-  ['memory/marriage-rules.md', 'relationship'],
-  ['memory/ghotona-boi.md', 'ghotona-kobita'],
-  ['memory/kobita-boi.md', 'ghotona-kobita'],
-  ['memory/perform-book.md', 'perform'],
-  ['memory/favorite-posts.md', 'favorite'],
-  ['memory/others-boi.md', 'others'],
-]);
-
-export const ACTIVE_MEMORY_FILE_ROUTES = Object.freeze(
-  Object.fromEntries(ACTIVE_MEMORY_FILE_ROUTE_ENTRIES.map(([memoryFile, category]) => [
-    memoryFile,
-    Object.freeze({ category, ...ACTIVE_ROUTES[category] }),
-  ])),
-);
-
-const ACTIVE_MEMORY_PREFIX_ROUTES = Object.freeze([
-  Object.freeze({
-    prefix: 'memory/health-fitness/',
-    category: 'food-health',
-    ...ACTIVE_ROUTES['food-health'],
-  }),
-]);
-
-export const EXACT_FB_GROUPS = Object.freeze(
-  [...new Set(Object.values(ACTIVE_ROUTES).map((route) => route.fb_group))],
-);
-
 const PROTECTED_BASENAMES = new Set([
   'banking-details.md',
   'service-login-references.md',
@@ -141,6 +38,63 @@ const PROTECTED_BASENAMES = new Set([
   'fb-commented-posts.md',
   'automation_draft.md',
 ]);
+
+
+const ROUTE_TIERS = ['priority-topic', 'topic', 'humor', 'favorite', 'other'];
+const RESERVED_CATEGORIES = new Set(['private', 'tech', 'learning', 'career', 'openclaw', 'personal', 'unknown']);
+
+// Only the active catalog is executable. Private lists and examples elsewhere in the
+// document are guidance, never route declarations.
+export function parseRouteCatalog(markdown) {
+  const sections = markdown.split(/^## Active route catalog\s*$/m);
+  if (sections.length !== 2) throw new Error('Expected one active Messenger route catalog.');
+  const table = sections[1].split(/^## /m)[0].trim().split(/\r?\n/);
+  if (table[0] !== '| Category | Exact Messenger group | Priority | Memory homes | Use when |'
+      || table[1] !== '|---|---|---|---|---|' || table.length < 3) {
+    throw new Error('Invalid active Messenger route catalog header or missing rows.');
+  }
+  const categories = Object.create(null);
+  const files = Object.create(null);
+  const prefixes = [];
+  const homes = new Set();
+  for (const line of table.slice(2)) {
+    const cells = line.split('|').map(cell => cell.trim());
+    if (cells.length !== 7 || cells[0] || cells[6] || !cells[5]) throw new Error('Malformed Messenger catalog row.');
+    const category = /^`([a-z][a-z0-9-]*)`$/.exec(cells[1])?.[1];
+    const group = /^`([^`\r\n]+)`$/.exec(cells[2])?.[1];
+    const tier = cells[3];
+    if (!category || !group?.trim() || group !== group.trim() || categories[category]
+        || RESERVED_CATEGORIES.has(category) || normalizeCategory(category) !== category || !ROUTE_TIERS.includes(tier)) {
+      throw new Error('Invalid category, group, priority or duplicate Messenger catalog row.');
+    }
+    const paths = cells[4].split(/\s*\+\s*/).map(value => {
+      const home = /^`(memory\/(?:[a-z0-9_-]+\/)*(?:[a-z0-9_-]+\.md)?)`$/.exec(value)?.[1];
+      if (!home || home === 'memory/' || home === 'memory/fb-messenger-groups.md'
+          || isProtectedMemoryPath(home) || homes.has(home)) throw new Error('Invalid or duplicate Messenger memory home.');
+      homes.add(home);
+      return home;
+    });
+    if (paths[0].endsWith('/')) throw new Error('First memory home must be a Markdown file.');
+    const route = Object.freeze({ fb_group: group, memory_file: paths[0], priority: ROUTE_TIERS.indexOf(tier) });
+    categories[category] = route;
+    for (const home of paths) {
+      if (home.endsWith('/')) prefixes.push(Object.freeze({ prefix: home, category, ...route }));
+      else files[home] = Object.freeze({ category, ...route });
+    }
+  }
+  for (const { prefix } of prefixes) {
+    if ([...homes].some(home => home !== prefix && home.startsWith(prefix))) {
+      throw new Error('Overlapping Messenger memory homes in catalog.');
+    }
+  }
+  return { categories: Object.freeze(categories), files: Object.freeze(files), prefixes: Object.freeze(prefixes) };
+}
+
+const registry = parseRouteCatalog(fsSync.readFileSync(path.join(DEFAULT_WORKSPACE, 'memory', 'fb-messenger-groups.md'), 'utf8'));
+export const ACTIVE_ROUTES = registry.categories;
+export const ACTIVE_MEMORY_FILE_ROUTES = registry.files;
+const ACTIVE_MEMORY_PREFIX_ROUTES = registry.prefixes;
+export const EXACT_FB_GROUPS = Object.freeze([...new Set(Object.values(ACTIVE_ROUTES).map(route => route.fb_group))]);
 
 const TRACKING_PARAMS = new Set([
   'fbclid',
@@ -160,7 +114,7 @@ export function normalizeText(value) {
 
 export function activeRouteForMemoryFile(memoryFile) {
   const normalized = normalizeMemoryRoute(memoryFile);
-  if (!normalized) return null;
+  if (!normalized.endsWith('.md') || normalized.split('/').some(part => part === '.' || part === '..')) return null;
   if (ACTIVE_MEMORY_FILE_ROUTES[normalized]) return ACTIVE_MEMORY_FILE_ROUTES[normalized];
   return ACTIVE_MEMORY_PREFIX_ROUTES.find((route) => normalized.startsWith(route.prefix)) ?? null;
 }

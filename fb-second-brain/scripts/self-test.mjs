@@ -13,6 +13,7 @@ import {
   ACTIVE_MEMORY_FILE_ROUTES,
   ACTIVE_ROUTES,
   EXACT_FB_GROUPS,
+  parseRouteCatalog,
   activeRouteForMemoryFile,
   canonicalMediaUrls,
   canonicalizeUrl,
@@ -2459,12 +2460,23 @@ function registerIntegrationConfigTests() {
       path.join(DEFAULT_OPENCLAW_ROOT, 'workspace', 'memory', 'fb-messenger-groups.md'),
       'utf8',
     );
-    assert.match(routing, /\*\*11 groups\*\*/);
-    assert.match(routing, /\| 10 \| `Favorite boi` \| `memory\/favorite-posts\.md` \|/);
-    assert.match(routing, /\| 11 \| `Others boi` \| `memory\/others-boi\.md` \|/);
-    assert.match(routing, /Specific topic always beats a fallback/i);
-    assert.match(routing, /Others boi` is not a privacy bypass/i);
-    assert.match(routing, /Relationship, wife, marriage, couple, and biye media share the existing `Gift-shopping-biye boi` route/i);
+    const { categories, files } = parseRouteCatalog(routing);
+    assert.equal(files['memory/bidesh-boi.md'].fb_group, 'birthday-birthday-education-laga_bidesh boi');
+    assert.equal(files['memory/favorite-posts.md'].fb_group, 'Favorite boi');
+    assert.equal(files['memory/others-boi.md'].fb_group, 'Others boi');
+    assert.equal(categories.relationship.fb_group, categories['gift-shopping'].fb_group);
+    for (const topic of ['travel', 'relationship', 'food-health', 'perform']) {
+      assert.ok(categories.bidesh.priority < categories[topic].priority);
+      assert.ok(categories[topic].priority < categories.funny.priority);
+    }
+    assert.ok(categories.funny.priority < categories.favorite.priority);
+    assert.ok(categories.favorite.priority < categories.others.priority);
+    const row = '| `test-topic` | `Future group` | topic | `memory/test-topic.md` | Synthetic topic. |';
+    const extend = extra => routing.replace(/^(\|---\|---\|---\|---\|---\|)$/m, (_, header) => header + '\n' + extra);
+    assert.equal(parseRouteCatalog(extend(row)).files['memory/test-topic.md'].fb_group, 'Future group');
+    assert.throws(() => parseRouteCatalog(extend(row + '\n' + row)));
+    assert.throws(() => parseRouteCatalog(extend(row.replace('test-topic.md', 'banking-details.md'))));
+    assert.throws(() => parseRouteCatalog(extend(row.replace('test-topic.md', '../private.md'))));
     assert.match(routing, /Any real `http:\/\/` or `https:\/\/` URL counts as link media/i);
     assert.match(routing, /Never call an eligible URL “memory-only because there is no reel\/video/i);
     for (const memoryFile of [
@@ -2482,7 +2494,7 @@ function registerIntegrationConfigTests() {
     );
   });
 
-  test('root build prompt and topical-routing reference are synchronized to eleven groups', async () => {
+  test('root build prompt and topical-routing reference use the active catalog', async () => {
     const prompt = await fs.readFile(
       path.join(DEFAULT_OPENCLAW_ROOT, 'workspace', 'codex-prompt-fb-second-brain.md'),
       'utf8',
@@ -2491,12 +2503,7 @@ function registerIntegrationConfigTests() {
       path.join(DEFAULT_OPENCLAW_ROOT, 'workspace', 'references', 'topical-routing.md'),
       'utf8',
     );
-    assert.match(prompt, /The 11 FB Messenger Groups/);
-    assert.match(prompt, /\| 10 \| `Favorite boi`/);
-    assert.match(prompt, /\| 11 \| `Others boi`/);
-    assert.doesNotMatch(prompt, /The 9 FB Messenger Groups/);
-    assert.doesNotMatch(prompt, /`share-koro\.md`, `favorite-posts\.md`, `fb-commented-posts\.md`/);
-    assert.match(prompt, /Relationship\/crush\/marriage media uses group 7/i);
+    for (const doc of [prompt, topical]) assert.ok(doc.includes('memory/fb-messenger-groups.md'));
     assert.match(prompt, /Any real `http:\/\/` or `https:\/\/` URL is link media/i);
     assert.match(prompt, /never report “memory-only because there is no reel\/video/i);
     assert.doesNotMatch(prompt, /relationship-lines\.md`, `relationship-drama-prompts\.md`.*NEVER go to FB/i);
