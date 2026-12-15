@@ -1,9 +1,12 @@
 #!/usr/bin/env pwsh
-# SHARED-CANONICAL-REVISION=15
-# Reviewed recurrent shared-port release protection. Uses bounded
-# read-only settlement, preserves exact ownership and existing locks,
-# and refuses missing or mismatched helper modules. This source revision
-# is identified by its exact hash in the deployment evidence.
+# SHARED-CANONICAL-REVISION=16
+# Standalone-safe launcher (rev 16: gates shared-bridge Test-SwitchFence on
+# $sharedMode, uses ~/.codex/multi-auth fence dir + PATH node.exe fallback in
+# standalone mode, supports standalone -StopOnly) + reviewed recurrent
+# shared-port release protection. Uses bounded read-only settlement, preserves
+# exact ownership and existing locks, and refuses missing or mismatched helper
+# modules in shared mode. This source revision is identified by its exact hash
+# in the deployment evidence.
 # codex-app.ps1 — Manual launcher for the NEW ChatGPT desktop app (the one
 # formerly branded "Codex") and the shared Paseo backend.
 #
@@ -163,12 +166,29 @@ function New-ProductionSeams {
                 $envMs=[int]$env:PASEO_CODEXAPP_SWITCH_TIMEOUT_MS
                 if($envMs -gt 0){$boundMs=$envMs}
             }catch{}
-            $fenceFile=Join-Path $BridgeDir 'account-switch-fence.private.json'
+            $isSharedRun=Test-Path -LiteralPath (Join-Path $BridgeDir 'routing-enabled.json')
+            $fenceDir=if($isSharedRun){$BridgeDir}else{Join-Path $env:USERPROFILE '.codex\multi-auth'}
+            if(-not $isSharedRun -and -not (Test-Path -LiteralPath $fenceDir -PathType Container)){
+                New-Item -ItemType Directory -Force -Path $fenceDir | Out-Null
+            }
+            $fenceFile=Join-Path $fenceDir 'account-switch-fence.private.json'
             $npmRoot=Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'npm'
             $nodeExe=$env:PASEO_CODEXAPP_NODE_EXE
             $jsEntry=$env:PASEO_CODEXAPP_SWITCH_JS
             $fixtureMode=(-not [string]::IsNullOrWhiteSpace($nodeExe)) -or (-not [string]::IsNullOrWhiteSpace($jsEntry))
-            if([string]::IsNullOrWhiteSpace($nodeExe)){$nodeExe=Join-Path $npmRoot 'node.exe'}
+            if([string]::IsNullOrWhiteSpace($nodeExe)){
+                $candidateNpmNode=Join-Path $npmRoot 'node.exe'
+                if(Test-Path -LiteralPath $candidateNpmNode -PathType Leaf){
+                    $nodeExe=$candidateNpmNode
+                }else{
+                    $cmdNode=Get-Command node.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+                    if($cmdNode -and (Test-Path -LiteralPath $cmdNode.Source -PathType Leaf)){
+                        $nodeExe=$cmdNode.Source
+                    }else{
+                        $nodeExe='C:\Program Files\nodejs\node.exe'
+                    }
+                }
+            }
             if([string]::IsNullOrWhiteSpace($jsEntry)){$jsEntry=Join-Path $npmRoot 'node_modules\codex-multi-auth\scripts\codex-multi-auth.js'}
             if(-not (Test-Path -LiteralPath $nodeExe -PathType Leaf)){throw 'Node executable for codex-multi-auth not found.'}
             if(-not (Test-Path -LiteralPath $jsEntry -PathType Leaf)){throw 'codex-multi-auth JS entry not found.'}
@@ -713,12 +733,21 @@ function Invoke-CodexApp {
     }
     try{
     # A live prior switch mutator — or an UNVERIFIABLE fence — blocks every
-    # new operation: booting or switching beneath it could reload the wrong
-    # profile or overlap writes. Only proven-clear/proven-dead proceeds.
-    $fenceState=Test-SwitchFence $bridgeDir
-    if($fenceState -eq 'live'){throw 'A previous account switch is still running; refusing to overlap it. Wait for it to settle, then retry; nothing was stopped.'}
-    if($fenceState -eq 'unknown'){throw 'A previous account switch cannot be verified settled; refusing to proceed blind. Inspect local diagnostics, then retry; nothing was stopped.'}
+    # new shared-mode operation: booting or switching beneath it could reload
+    # the wrong profile or overlap writes. Only proven-clear/proven-dead proceeds.
+    # Standalone PCs (-not $sharedMode) may not have Backend-Control.ps1 at all,
+    # so the shared-bridge switch fence is consulted only when $sharedMode is active.
+    if($sharedMode){
+        $fenceState=Test-SwitchFence $bridgeDir
+        if($fenceState -eq 'live'){throw 'A previous account switch is still running; refusing to overlap it. Wait for it to settle, then retry; nothing was stopped.'}
+        if($fenceState -eq 'unknown'){throw 'A previous account switch cannot be verified settled; refusing to proceed blind. Inspect local diagnostics, then retry; nothing was stopped.'}
+    }
     if($plan.StopOnly){
+        if(-not $sharedMode){
+            Stop-CodexDesktopFamily $Seams
+            Write-Host 'Stopped Codex Desktop (standalone mode).' -ForegroundColor Green
+            return
+        }
         # Explicit manual stop: shared canonical full stop (same
         # implementation as the codex-stop-all entrypoint). Requires the
         # shared backend; never switches auth, never boots. The restart
@@ -730,7 +759,6 @@ function Invoke-CodexApp {
         # idle first (or vacuous idle on positive already-stopped proof);
         # busy-timeout or unverifiable idleness refuses with ZERO stops
         # and ZERO pause writes. Nothing is ever force-interrupted here.
-        if(-not $sharedMode){throw 'codex-app -StopOnly needs the shared backend (routing is not enabled); nothing was stopped.'}
         $sharedSettings=& $Seams.ReadBridgeJson 'settings.json'
         $sharedSettings|Add-Member -NotePropertyName 'bridgeDir' -NotePropertyValue $bridgeDir -Force
         if($plan.Mode -eq 'Guarded'){

@@ -52,6 +52,7 @@ const UPGRADE_CODEX = hasFlag("--upgrade-codex");
 const VERIFY_ONLY = hasFlag("--verify-only");
 const SYNC_FROM_BIN = hasFlag("--sync-from-bin");
 const SKIP_LAUNCHER = hasFlag("--skip-launcher");
+const KEEP_RUNTIME_PROXY = hasFlag("--keep-runtime-proxy");
 
 if (APPLY && hasFlag("--check")) {
   fail("use either --apply or --check, not both");
@@ -713,6 +714,101 @@ function resolveChatGptAumid() {
   return null;
 }
 
+function inspectAndCleanRuntimeProxy(packageRoot, codexHome, changedFiles, backups) {
+  if (KEEP_RUNTIME_PROXY) {
+    info("runtime proxy check skipped (--keep-runtime-proxy)");
+    return "skipped (--keep-runtime-proxy)";
+  }
+  const configPath = path.join(codexHome, "config.toml");
+  const cliEntry = path.join(packageRoot, "scripts", "codex-multi-auth.js");
+  const hasConfig = pathExists(configPath);
+  const configText = hasConfig ? fs.readFileSync(configPath, "utf8") : "";
+  const hasProxyInConfig = /\bcodex-multi-auth-runtime-proxy\b/.test(configText);
+
+  const startupCmdPath = process.platform === "win32" && process.env.APPDATA
+    ? path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Codex Multi Auth Runtime Router.cmd")
+    : null;
+  const isDefaultHome = path.resolve(codexHome).toLowerCase() === path.resolve(path.join(os.homedir(), ".codex")).toLowerCase();
+  const hasStartupRouterCmd = Boolean(isDefaultHome && startupCmdPath && pathExists(startupCmdPath));
+
+  const cliEnv = {
+    ...process.env,
+    CI: "1",
+    CODEX_HOME: codexHome,
+    CODEX_CLI_CONFIG_PATH: configPath,
+    CODEX_MULTI_AUTH_DIR: path.join(codexHome, "multi-auth"),
+    CODEX_MULTI_AUTH_APP_BIND_CODEX_HOME: codexHome,
+  };
+
+  let statusText = "";
+  if (pathExists(cliEntry)) {
+    const st = run(process.execPath, [cliEntry, "rotation", "status"], { env: cliEnv, timeout: 15000 });
+    statusText = `${st.stdout || ""}\n${st.stderr || ""}`;
+  }
+  const rotationEnabled = /Runtime rotation proxy:\s*enabled/i.test(statusText) ||
+    /Stored setting:\s*enabled/i.test(statusText);
+  const boundInStatus = /Codex app bind:\s*bound/i.test(statusText);
+  const helperNotRunning = /Codex app helper:\s*not running/i.test(statusText);
+  const needsUnbind = hasProxyInConfig || boundInStatus;
+  const needsDisable = rotationEnabled;
+
+  if (!needsUnbind && !needsDisable && !hasStartupRouterCmd) {
+    info("direct Codex provider OK (no orphaned codex-multi-auth-runtime-proxy; rotation disabled)");
+    return "clean (direct provider; rotation disabled)";
+  }
+
+  const reasons = [];
+  if (hasProxyInConfig) reasons.push("config.toml references codex-multi-auth-runtime-proxy");
+  if (boundInStatus && helperNotRunning) reasons.push("bound helper not running");
+  if (rotationEnabled) reasons.push("runtime rotation enabled");
+  if (hasStartupRouterCmd) reasons.push("stale Startup runtime-router launcher present");
+
+  if (!APPLY) {
+    warn(`[dry-run] orphaned/active runtime proxy detected (${reasons.join("; ")}); --apply will back up config.toml and run rotation unbind-app + rotation disable`);
+    return `pending cleanup (${reasons.join("; ")})`;
+  }
+
+  if (!pathExists(cliEntry)) {
+    fail(`cannot clean runtime proxy: CLI entry missing at ${cliEntry}`);
+  }
+  if (hasConfig && needsUnbind) {
+    backupBeforeEdit(configPath, backups);
+  }
+  if (needsUnbind) {
+    info("running `codex-multi-auth rotation unbind-app` to remove orphaned runtime proxy from config.toml ...");
+    const u = run(process.execPath, [cliEntry, "rotation", "unbind-app"], { env: cliEnv, timeout: 15000 });
+    if (u.status !== 0) {
+      fail(`codex-multi-auth rotation unbind-app failed (exit ${u.status}): ${(u.stderr || u.stdout || "").trim()}`);
+    }
+    if (hasConfig) changedFiles.push(configPath);
+  }
+  if (needsDisable) {
+    info("running `codex-multi-auth rotation disable` so fixed-account mode stays on direct OpenAI provider ...");
+    const d = run(process.execPath, [cliEntry, "rotation", "disable"], { env: cliEnv, timeout: 15000 });
+    if (d.status !== 0) {
+      fail(`codex-multi-auth rotation disable failed (exit ${d.status}): ${(d.stderr || d.stdout || "").trim()}`);
+    }
+  }
+  if (hasStartupRouterCmd && startupCmdPath && pathExists(startupCmdPath)) {
+    const backupDir = path.join(os.homedir(), ".codex", "backups", `cma-startup-cleanup-${timestamp()}`);
+    fs.mkdirSync(backupDir, { recursive: true });
+    const bakPath = path.join(backupDir, path.basename(startupCmdPath));
+    fs.copyFileSync(startupCmdPath, bakPath);
+    backups.push(bakPath);
+    fs.unlinkSync(startupCmdPath);
+    changedFiles.push(startupCmdPath);
+    info(`removed stale Startup runtime-router launcher (backup in ${bakPath})`);
+  }
+  if (hasConfig) {
+    const afterConfig = fs.readFileSync(configPath, "utf8");
+    if (/\bcodex-multi-auth-runtime-proxy\b/.test(afterConfig)) {
+      fail(`codex-multi-auth-runtime-proxy still present in ${configPath} after rotation unbind-app`);
+    }
+  }
+  info("cleaned orphaned runtime proxy and disabled runtime rotation (config.toml back on direct OpenAI provider)");
+  return "cleaned (unbound + rotation disabled; restart Codex Desktop to reconnect)";
+}
+
 // --- main ---
 const backups = [];
 const changedFiles = [];
@@ -748,6 +844,7 @@ if (SYNC_FROM_BIN) {
 }
 
 const launcherStatus = installLauncher(binDir, changedFiles, backups);
+const proxyStatus = inspectAndCleanRuntimeProxy(packageRoot, codexHome, changedFiles, backups);
 
 if (APPLY) {
   if (patchResult.allPresent) {
@@ -771,6 +868,7 @@ info(`--- summary ---`);
 info(`codex-multi-auth: ${pkgInfo.version}${pkgInfo.upgraded ? ` (upgraded from ${pkgInfo.previous})` : ""}`);
 info(`capture-back v2 patch (4 modules + ECODEXSWITCHREFRESH): ${patchResult.alreadyPatched ? "present" : patchResult.changed ? "applied" : "pending (--apply)"}`);
 info(`launcher: ${launcherStatus}`);
+info(`direct provider / rotation: ${proxyStatus}`);
 info(`AUMID: ${aumid || "not found"}`);
 info(`files changed: ${changedFiles.length}; backups: ${backups.length}`);
 if (backups.length) backups.forEach((b) => info(`  backup: ${b}`));

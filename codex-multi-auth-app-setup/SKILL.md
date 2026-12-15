@@ -1,6 +1,6 @@
 ---
 name: codex-multi-auth-app-setup
-description: "Update global `codex-multi-auth` to latest npm release and apply/verify the full capture-back v2 + switch-safety patch plus the new-ChatGPT-desktop-app launcher so switching accounts ALWAYS saves any rotated token from `~/.codex/auth.json` back into `~/.codex/multi-auth/openai-codex-accounts.json` BEFORE switching away. Use when Yousuf asks to update codex-multi-auth, check/fix codex-multi-auth capture-back or refresh-token loss on switch, run `npm i -g codex-multi-auth@latest` safely, reproduce the working multi-auth + desktop-app state on another machine, or fix `codex app` / `OpenAI.Codex` MSIX launching. Also handles requests using the former skill name codex-multi-auth-refresh-guard."
+description: "Update global `codex-multi-auth` to latest npm release, apply/verify the full capture-back v2 + switch-safety patch, clean orphaned `codex-multi-auth-runtime-proxy` binds in `~/.codex/config.toml` (`rotation unbind-app` + `rotation disable`), and install/verify the standalone- & shared-safe `codex-app` launcher (`OpenAI.Codex` MSIX). Use when Yousuf asks to update codex-multi-auth, fix Codex hanging on `Connection failed: error sending request` / dead `codex-multi-auth-runtime-proxy` port, fix `codex-app.ps1` standalone `Test-SwitchFence` errors, check/fix capture-back or refresh-token loss on switch, or reproduce the working multi-auth + desktop-app state on another machine. Also handles requests using the former skill name codex-multi-auth-refresh-guard."
 ---
 
 # Codex Multi Auth + ChatGPT Desktop App Setup
@@ -28,13 +28,15 @@ verifies with an isolated test — no live tokens are touched or printed.
      - `dist/lib/codex-manager/active-account-sync.js` (`autoSyncActiveAccountToCodex`): absorbs rotated `auth.json` tokens into `openai-codex-accounts.json` before startup/wrapper auto-sync checks expiry or mirrors tokens back.
      - `dist/lib/codex-manager/login-menu-data.js` (`syncCodexCliActiveSelectionIfDrifted`): captures rotated `auth.json` tokens into `openai-codex-accounts.json` before `codex-multi-auth login` drift-sync writes `auth.json`.
      - `dist/lib/codex-manager/commands/best.js` (`runBestCommand`): captures rotated `auth.json` tokens before `codex-multi-auth best --live` probes accounts.
-2. **`codex-app` launcher** (`codex-app.ps1` + `codex-app.cmd` + `codex-stop-all.cmd`) on PATH. `codex
+2. **`codex-app` launcher (`SHARED-CANONICAL-REVISION=16`)** (`codex-app.ps1` + `codex-app.cmd` + `codex-stop-all.cmd`) on PATH. `codex
    app` (the `@openai/codex` CLI) only detects the non-Store
    "Codex" installer; the new ChatGPT desktop app is the Microsoft Store MSIX
    package `OpenAI.Codex` (`ChatGPT.exe`), invisible to that detector. The
    launcher starts it by AppUserModelID and stops `ChatGPT.exe` + `codex.exe`
    (never `ChatGPT Classic.exe`), with strict `SHARED-CANONICAL-REVISION` no-downgrade checks.
-3. **7-scenario isolated verification (`verify-capture-back.mjs`)** — proves direct `auth.json` capture, `auth.json` beating stale `accounts.json`, full `persistAndSyncSelectedAccount` switch (Acc 1 → Acc 2), refused `ECODEXSWITCHREFRESH` switch preserving both `auth.json` and outgoing rotated token, `autoSyncActiveAccountToCodex`, `syncCodexCliActiveSelectionIfDrifted`, AND a real `codex-multi-auth switch 2` CLI subprocess in a pure `os.tmpdir()` sandbox (zero live auth reads/writes, zero network traffic, zero printed tokens).
+   - **Standalone PC fix (rev 16):** On standalone machines (`routing-enabled.json` absent, no `~/.paseo/codex-shared-bridge/Backend-Control.ps1`), `codex-app.ps1` gates the shared-bridge `Test-SwitchFence` strictly on `$sharedMode`, writes standalone switch fences under `~/.codex/multi-auth`, falls back to PATH / `Program Files\nodejs\node.exe` if `%APPDATA%\npm\node.exe` is absent, and supports standalone `codex-app -StopOnly` (`codex-stop-all`) — while keeping shared-mode fail-closed gates 100% intact.
+3. **Orphaned runtime-proxy cleanup (`ensureDirectCodexProvider`):** Detects if `~/.codex/config.toml` is stuck on a dead/unmanaged `model_provider = "codex-multi-auth-runtime-proxy"` (`http://127.0.0.1:<port>` with `Codex app helper: not running`, causing `Connection failed: error sending request` 60s retry loops) or has runtime rotation enabled in fixed-account mode. On `--apply` (unless `--keep-runtime-proxy` is passed), backs up `config.toml`, runs `codex-multi-auth rotation unbind-app` + `codex-multi-auth rotation disable`, and verifies `config.toml` has zero `codex-multi-auth-runtime-proxy` references left.
+4. **7-scenario isolated verification (`verify-capture-back.mjs`)** — proves direct `auth.json` capture, `auth.json` beating stale `accounts.json`, full `persistAndSyncSelectedAccount` switch (Acc 1 → Acc 2), refused `ECODEXSWITCHREFRESH` switch preserving both `auth.json` and outgoing rotated token, `autoSyncActiveAccountToCodex`, `syncCodexCliActiveSelectionIfDrifted`, AND a real `codex-multi-auth switch 2` CLI subprocess in a pure `os.tmpdir()` sandbox (zero live auth reads/writes, zero network traffic, zero printed tokens).
 
 ## Workflow
 

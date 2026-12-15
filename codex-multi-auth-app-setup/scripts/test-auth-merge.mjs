@@ -84,4 +84,67 @@ test('modern capture refuses conflicting --apply and --check flags',()=>{
  assert.equal(r.status,1);
  assert.match(r.stderr,/not both/);
 });
+test('apply-setup includes orphaned runtime-proxy detection and unbind/disable remediation',()=>{
+ for(const marker of ['inspectAndCleanRuntimeProxy','codex-multi-auth-runtime-proxy','unbind-app','--keep-runtime-proxy']){
+  assert.ok(modern.includes(marker),'missing proxy remediation marker: '+marker);
+ }
+});
+test('codex-app.ps1 rev 16+ works in standalone mode without Backend-Control.ps1 and stays fail-closed in shared mode',()=>{
+ const ps1=path.join(here,'codex-app.ps1');
+ const ps1Text=fs.readFileSync(ps1,'utf8');
+ const revMatch=/SHARED-CANONICAL-REVISION=(\d+)/.exec(ps1Text);
+ assert.ok(revMatch&&Number(revMatch[1])>=16,'expected SHARED-CANONICAL-REVISION >= 16');
+ if(process.platform!=='win32') return;
+ const psBin='powershell.exe';
+ const bridgeAbsent=path.join(tmp,'no-bridge-standalone');
+ const bridgeShared=path.join(tmp,'shared-no-ctl');
+ fs.mkdirSync(bridgeShared,{recursive:true});
+ fs.writeFileSync(path.join(bridgeShared,'routing-enabled.json'),'{}');
+ const harness=`
+$ErrorActionPreference='Stop'
+. ${JSON.stringify(ps1)}
+function New-FakeSeams {
+  $script:log = [System.Collections.ArrayList]::new()
+  return @{
+    ListProcesses = { @() }
+    GetProcessById = { param($id) $null }
+    StopProc = { param($id) [void]$script:log.Add("stop:$id") }
+    SleepMs = { param($ms) }
+    SleepSec = { param($s) }
+    GetAppx = { param($n) [pscustomobject]@{ PackageFamilyName = 'OpenAI.Codex_synthetic' } }
+    StartProc = { param($p) [void]$script:log.Add("start:$p") }
+    RunMultiAuthSwitch = { param($idx) [void]$script:log.Add("switch:$idx"); return 0 }
+  }
+}
+$m1='Local\\CmaTestStandalone1_'+[Guid]::NewGuid().ToString('N')
+$s1=New-FakeSeams
+Invoke-CodexApp -Target $null -TargetAccount 0 -Account 0 -WaitSeconds -1 -MutexName $m1 -BridgeDirOverride ${JSON.stringify(bridgeAbsent)} -Seams $s1
+if (-not ($script:log -contains 'start:shell:AppsFolder\\OpenAI.Codex_synthetic!App')) { throw 'standalone restart did not launch app' }
+
+$m2='Local\\CmaTestStandalone2_'+[Guid]::NewGuid().ToString('N')
+$s2=New-FakeSeams
+Invoke-CodexApp -Target 'switch' -TargetAccount 2 -Account 0 -WaitSeconds -1 -MutexName $m2 -BridgeDirOverride ${JSON.stringify(bridgeAbsent)} -Seams $s2
+if (-not ($script:log -contains 'switch:2')) { throw 'standalone switch did not call RunMultiAuthSwitch 2' }
+if (-not ($script:log -contains 'start:shell:AppsFolder\\OpenAI.Codex_synthetic!App')) { throw 'standalone switch did not relaunch app' }
+
+$m3='Local\\CmaTestStandalone3_'+[Guid]::NewGuid().ToString('N')
+$s3=New-FakeSeams
+Invoke-CodexApp -Target $null -TargetAccount 0 -Account 0 -StopOnly -WaitSeconds -1 -MutexName $m3 -BridgeDirOverride ${JSON.stringify(bridgeAbsent)} -Seams $s3
+if ($script:log -contains 'start:shell:AppsFolder\\OpenAI.Codex_synthetic!App') { throw 'standalone StopOnly unexpectedly launched app' }
+
+$m4='Local\\CmaTestSharedFence_'+[Guid]::NewGuid().ToString('N')
+$s4=New-FakeSeams
+$sharedThrew=''
+try {
+  Invoke-CodexApp -Target $null -TargetAccount 0 -Account 0 -WaitSeconds -1 -MutexName $m4 -BridgeDirOverride ${JSON.stringify(bridgeShared)} -Seams $s4
+} catch {
+  $sharedThrew = $_.Exception.Message
+}
+if ($sharedThrew -notmatch 'cannot be verified settled') { throw "shared mode did not fail closed on missing Backend-Control.ps1: $sharedThrew" }
+Write-Output 'CODEX_APP_STANDALONE_AND_SHARED_TESTS_OK'
+`;
+ const r=spawnSync(psBin,['-NoProfile','-ExecutionPolicy','Bypass','-Command',harness],{encoding:'utf8',timeout:20000});
+ assert.equal(r.status,0,`PowerShell codex-app harness failed:\nstdout: ${r.stdout}\nstderr: ${r.stderr}`);
+ assert.match(r.stdout,/CODEX_APP_STANDALONE_AND_SHARED_TESTS_OK/);
+});
 test.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));

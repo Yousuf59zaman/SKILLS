@@ -6,6 +6,7 @@
 // os.tmpdir()). Real ~/.codex/auth.json and real openai-codex-accounts.json are NEVER
 // read or written. Zero outbound network requests. Zero real tokens printed.
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -80,6 +81,11 @@ async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cma-verify-v2-"));
   const savedEnv = { ...process.env };
   const originalFetch = globalThis.fetch;
+  const realCodexConfigPath = path.join(os.homedir(), ".codex", "config.toml");
+  const hashIfExists = (p) => fs.existsSync(p)
+    ? crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex")
+    : null;
+  const realConfigHashBefore = hashIfExists(realCodexConfigPath);
 
   const setSandboxEnv = (dir) => {
     const multiAuthDir = path.join(dir, "multi-auth");
@@ -469,10 +475,18 @@ async function main() {
       },
       email: "acc1@example.invalid",
     });
+    writeJson(path.join(sb7.multiAuthDir, "first-run-setup.json"), { version: 2 });
     const cliEnv = {
       ...savedEnv,
+      CI: "1",
       CODEX_HOME: sb7.dir,
       CODEX_MULTI_AUTH_DIR: sb7.multiAuthDir,
+      CODEX_MULTI_AUTH_APP_BIND_CODEX_HOME: sb7.dir,
+      CODEX_MULTI_AUTH_RUNTIME_ROTATION_PROXY: "0",
+      CODEX_MULTI_AUTH_APP_BIND: "0",
+      CODEX_MULTI_AUTH_APP_BIND_INSTALL: "0",
+      CODEX_MULTI_AUTH_APP_LAUNCHER_INSTALL: "0",
+      CODEX_MULTI_AUTH_ENFORCE_CLI_FILE_AUTH_STORE: "0",
       CODEX_CLI_AUTH_PATH: sb7.authPath,
       CODEX_CLI_ACCOUNTS_PATH: sb7.accountsPath,
       CODEX_CLI_CONFIG_PATH: sb7.configPath,
@@ -495,6 +509,11 @@ async function main() {
     assertEq(diskStore7.pinnedAccountIndex, 1, "S7 CLI pinned account 2");
     assertEq(diskAuth7.tokens.refresh_token, "rt.2.CLI_TARGET", "S7 CLI wrote acc2 to auth.json");
     pass("real CLI subprocess (`codex-multi-auth switch 2`) captured Acc 1 rotated token and switched auth.json to Acc 2");
+
+    const realConfigHashAfter = hashIfExists(realCodexConfigPath);
+    if (realConfigHashAfter !== realConfigHashBefore) {
+      fail("isolation violation: real ~/.codex/config.toml changed during isolated verification!");
+    }
 
     console.log(`cma-verify: ALL ${passed}/7 SCENARIOS PASSED (zero live files touched)`);
   } finally {
