@@ -21,7 +21,7 @@ const failure = text => ({ isError: true, content: [{ type: 'text', text }] });
 async function ensureBrowser() {
   if (!ensurePromise) ensurePromise = (async () => {
     if (!process.env.OPENCODE_BROWSER_CDP_ENDPOINT) {
-      await promisify(execFile)('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', join(directory, '..', 'browser-shared-chrome.ps1')], { windowsHide: true, timeout: 35000, maxBuffer: 8192 });
+      await promisify(execFile)(join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', join(directory, '..', 'browser-shared-chrome.ps1')], { windowsHide: true, timeout: 35000, maxBuffer: 8192 });
     }
     const r = await fetch(`${endpoint}/json/version`, { signal: AbortSignal.timeout(5000) });
     if (!r.ok || !(await r.json()).webSocketDebuggerUrl) throw new Error('Shared Chrome CDP unavailable.');
