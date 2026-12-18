@@ -1,5 +1,8 @@
 # OrangeBD React and Next.js App Router Pattern
 
+**Browser QA override.** Apply the session permission rule in ../SKILL.md before any browser step. Without explicit permission for agent browser testing in this session, treat all browser checks below as user instructions and pending checks. When needed, append both Live Browser QA Prompt and Manual QA Prompt after the workflow status and next step.
+
+
 Use this reference for OrangeBD React and Next.js projects. Keep it separate from the Nuxt/Vue reference. Inspect the target repository and installed Next.js version before applying any convention.
 
 ## Table Of Contents
@@ -1109,7 +1112,7 @@ Build a new OrangeBD Next project in this order:
 16. Add filewise guest/admin/citizen guards in their matching route-group layouts.
 17. Add secure authorization near data and backend actions.
 18. Add loading/error/not-found states and form validation.
-19. Run typecheck, lint, build, route checks, API checks, and browser QA.
+19. Run typecheck, lint, build, route checks, API checks, and prepare the browser QA handoff.
 ```
 
 ## Anti-Patterns

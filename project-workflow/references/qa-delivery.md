@@ -1,5 +1,8 @@
 # QA, Review, Documentation, and Delivery Rules
 
+**Browser QA override.** Apply the session permission rule in ../SKILL.md before any browser step. Without explicit permission for agent browser testing in this session, treat all browser checks below as user instructions and pending checks. When needed, append both Live Browser QA Prompt and Manual QA Prompt after the workflow status and next step.
+
+
 Use this reference before final delivery, code review, documentation tasks, frontend UI tasks, and API integration tasks.
 
 ## Pre-Edit Checklist
@@ -81,7 +84,7 @@ Use this flow: approved test setup -> reproduce -> fix -> regression checks -> m
 
 - Load the same actual production widget/component code, build, or embed used by the site. Create realistic host markup and interactions; do not substitute a copied widget implementation, fabricate production API responses, or weaken the fixture to hide a failure.
 - Keep an explicit feature-specific test matrix. Cover applicable normal, edge, error and loading cases; keyboard/focus and pointer interaction; ON/OFF, reset, reload and cross-page persistence; dynamic content/SPA navigation; representative viewport widths; and interaction with related features. Record the cases actually checked rather than claiming all possible cases are covered.
-- Perform manual checks in a visible real browser through the currently authorized browser workflow. Verify observable focus, state, scrolling, layout and relevant console/network behavior; automated checks complement these observations.
+- Provide the owner with steps for manual checks in a visible real browser. Verify observable focus, state, scrolling, layout and relevant console/network behavior; automated checks complement these observations.
 - Fix confirmed failures and follow the regression-verification guidance above, including affected existing flows. Keep meaningful permanent regression tests and required durable fixtures in the team's approved test location and version control. Keep useful permitted manual QA/demo pages local and Git-ignored by default for later reproduction and retesting, unless repository policy requires versioning an approved reusable fixture. Do not delete a useful page merely because the current test has finished.
 - Organize manual QA pages by feature/scenario, reuse existing pages where practical, and keep them in an approved local/test-only location. Follow repository conventions to exclude them from production builds, deployment and production navigation; check the framework's serving/build behavior rather than relying on `.gitignore` alone.
 - Track the pages/files, local routes, navigation links and debug hooks created for this task. Clean up only obsolete or no-longer-needed task-owned disposable artifacts and temporary links/hooks, after inspecting references and test dependencies. Preserve pre-existing/user files and fixtures required by regression tests. Do not perform blanket cleanup of unrelated temporary files or remove useful retained QA pages.
@@ -151,10 +154,10 @@ When user asks for review:
 
 ## Documentation Tasks
 
-When user asks for explanation/docs:
+For explanations follow Mandatory project explanations in ../SKILL.md. Use the checklist below within that sequence, with file details in stage 3 and database verification last.
 
 ```text
-create .md file
+create .md for requested docs or complex walkthroughs in scope
 use Bangla/Banglish with English technical terms
 explain topic-wise
 explain file-wise
@@ -169,15 +172,7 @@ For complex dashboard/report/claimant/admin flows, cover all relevant tabs and p
 
 ## Delivery Response
 
-Final response must include:
-
-```text
-changed files
-what changed
-what was verified
-what could not be verified and why
-OrangeBD project rules followed
-```
+Follow the Final Delivery Rule in ../SKILL.md for every project reply. Report changed files where applicable, checks, gaps and reasons. Include applicable OrangeBD details in that same status. Give the next step before any required browser QA prompts.
 
 For docs-only tasks, say no build was needed.
 

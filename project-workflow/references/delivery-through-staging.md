@@ -1,5 +1,8 @@
 # Project delivery through staging
 
+**Browser QA override.** Apply the session permission rule in ../SKILL.md before any browser step. Without explicit permission for agent browser testing in this session, treat all browser checks below as user instructions and pending checks. When needed, append both Live Browser QA Prompt and Manual QA Prompt after the workflow status and next step.
+
+
 Use this sequence for new projects. For existing projects inspect the current stage and apply the relevant steps. Preserve existing delivery contracts. Mark inapplicable steps explicitly. A workflow supplies guidance only. Verify authorization for writes, pushes, merges, database changes and deployments. If the owner is practicing manually, explain one step at a time and verify the result before advancing.
 
 ## 1. Plan and build locally
@@ -48,7 +51,7 @@ SELECT (SELECT count(*) FROM "Property") AS properties, (SELECT count(*) FROM "U
 - For a dedicated staging project, Vercel Production can mean its stable staging alias. Scope secrets to that target. Give previews isolated resources or intentionally disable unneeded preview builds under approved policy. Document missing Preview variables separately. Never fix them by copying privileged staging credentials.
 - Smoke-test deployed API health and a database-backed endpoint. A root 404 can be expected for an API. Check rendered web data, search, details, images, optimized images and video responses. A ready build can still have broken assets.
 - Prove automatic CD using a reviewed change through both PRs. Observe provider deployment triggered by the merged SHA without manual redeploy. Compare deployed SHA, readiness, aliases and content for each affected service. Check unexpected skips, cache and rollback route.
-- Obtain a manual browser pass and run a separate authorized AI browser pass using the owner's active browser policy. Test desktop/mobile, roles, login/logout, denied access, UI/API/database consistency, console/network failures and changed journeys. Fix, redeploy and retest until criteria pass. HTTP checks alone never establish browser QA. Record each pass separately.
+- Prepare the manual and AI browser passes. Run the AI pass only on explicit in-session browser-test instructions. Test desktop/mobile, roles, login/logout, denied access, UI/API/database consistency, console/network failures and changed journeys. Fix, redeploy and retest until criteria pass. HTTP checks alone never establish browser QA. Record each pass separately.
 - Update project docs and tracker with date, environment, commit, PRs, CI and deployment evidence, tests, gaps, rollback point and next action. Keep secrets out. Stop at staging unless explicitly authorized further.
 
 ### Example staging smoke test

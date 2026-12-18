@@ -1,11 +1,31 @@
 ---
 name: project-workflow
-description: "Default workflow for all software projects, including OrangeBD, portfolio, personal and client work. Use for planning, development, bug fixes, QA, GitHub Actions CI/CD, branch protection, PostgreSQL, Neon, Prisma, migrations, deployment, staging verification and handoff. Covers Next.js, React, Nuxt, Vue, NestJS, Laravel, Inertia, Vercel and Cloudflare exceptions. Former names orangebd-project and orangebd-workflow."
+description: "Default workflow for all software projects, including OrangeBD, portfolio, personal and client work. Use for step-by-step project explanations, planning, development, bug fixes, QA, GitHub Actions CI/CD, branch protection, PostgreSQL, Neon, Prisma, migrations, deployment, staging verification and handoff. Covers Next.js, React, Nuxt, Vue, NestJS, Laravel, Inertia, Vercel and Cloudflare exceptions. Former names orangebd-project and orangebd-workflow."
 ---
 
 # Project Workflow
 
-Apply to every software project, including unfamiliar stacks. Read [delivery through staging](references/delivery-through-staging.md) first and use the steps relevant to the task. Follow actual repository constraints and owner instructions. This default never grants permission to publish or deploy. Keep specialized OrangeBD conventions scoped to OrangeBD and compatible projects.
+Automatically read and apply this skill for every software project task and follow-up across all stacks. Always close with the Final Delivery Rule below. Read [delivery through staging](references/delivery-through-staging.md) first and use the steps relevant to the task. Follow actual repository constraints and owner instructions. This default never grants permission to publish or deploy. Keep specialized OrangeBD conventions scoped to OrangeBD and compatible projects.
+
+## Browser QA requires explicit permission in this session
+
+This hard rule overrides conflicting project, QA, regression, release, browser-first explanation and automatic browser routing defaults. Never run, trigger or delegate browser testing unless the user explicitly tells the agent to test in a browser in this session for the relevant scope. This covers live or local, visible or headless, automated E2E, screenshots for testing, agents, Muse, browser tools and fallback attempts. Generic requests to fix, verify, test, deploy or explain, prior sessions, available tools and generating a prompt grant no permission. Check scripts before running them. Continue permitted non-browser checks separately. For browser-first explanations guide the user through the UI. Only after explicit permission follow the authorized browser routing and scope. Stop on revocation. Permission expires with this session.
+
+Whenever browser QA is needed, end the reply with these two separate, copy-ready blocks after Project Workflow and Next step. This order overrides the usual two-line ending. Keep prompts in chat. Give both even after an authorized pass, tailored for rechecking. Do not execute the prompts automatically. Mark each unperformed pass pending and distinguish user reports from agent observations.
+
+1. **Live Browser QA Prompt** — Write a standalone instruction the user can send to a testing agent. Specify the actual environment and route, role, safe test data, actions, expected results, relevant desktop/mobile and regression cases, console/network checks and evidence to report (pass/fail/blocked, actual vs expected, reproduction). Limit it to the requested test. Exclude secrets and unauthorized writes.
+2. **Manual QA Prompt** — Give the owner simple numbered steps in their language. Include what to open, what to click or enter, what should appear at each step, and what to report if it fails. Use the same example. Label unknown URLs or inputs as placeholders. Omit both blocks when browser testing is irrelevant.
+
+## Mandatory project explanations
+
+For every project, feature, bug or request walkthrough in chat or Markdown, including "bujhaw", "explain" and "next flow", follow this order. It overrides earlier explanation templates, including office and framework references. Inspect the implementation for accuracy before teaching. Present one concrete example at a time in simple Bangla/Banglish with English technical terms. Keep the same input or record ID across all four stages. For each small numbered step show what to do, why and what to look for. In manual learning mode pause after each step for the user's result. Resume from the last confirmed step.
+
+1. **Browser first.** Guide the user to open the actual page. Show the route, role, clicks, sample input and visible result. Inspect Network for the matching request and response when visible. Distinguish browser calls from server-side requests.
+2. **API test in Swagger or Postman.** Reproduce the same action on an authorized test target. Show method, endpoint, safe auth setup, parameters or body, how to execute, status and relevant response fields. Compare with the UI. Avoid repeating writes or external side effects without authorization.
+3. **Codebase in VS Code.** Trace the actual execution in tiny steps with clickable file and line references and short snippets. Follow page, component, event, state, request wrapper, route, authorization, controller, service, query and response back to the UI as applicable. Explain what each value becomes, why each step runs and what calls the next one.
+4. **Database check in pgAdmin or equivalent.** Confirm the environment, database and schema. Use a narrow read-only query or inspector against the same example. Compare the relevant rows, filters and fields with the API and browser. Explain any mismatch.
+
+Keep all four stages in order. Mark absent layers N/A with a reason. For unavailable tools or access, provide exact manual steps where possible and label expected results unverified. Never invent observations or expose secrets. Finish with a short recap. Apply detailed documentation rules below inside this sequence.
 
 ## Exceptions
 
@@ -227,7 +247,7 @@ Follow the app's current design system first.
 
 ## Documentation Rule
 
-When asked to explain complex project logic, create an `.md` file. Use Bangla/Banglish with English technical terms. Explain topic-wise, file-wise, flow-wise, and include:
+Use the mandatory four-stage order above. For complex project logic, also create an `.md` file when in scope. Use Bangla/Banglish with English technical terms. Explain topic-wise, file-wise, flow-wise, and include:
 
 ```text
 route/page/component relationships
@@ -241,20 +261,16 @@ common mistakes
 how to rebuild/debug later
 ```
 
-For API route/request flow documentation, follow the OrangeBD Workflow request-flow style: request-by-request sections with exact route/action order, concrete filenames, clickable line references, request body/params, token/header behavior, wrapper/backend path, response handling, emitted events, parent/coordinator state changes, and next modal/page. If the user asks "aro details e each file by file line e niye bujhaw kono small step baad dibana", expand the selected request into numbered micro-steps and include small state/template/watch/validation/loading/error/timer/dropdown/cookie/useState details instead of giving only a summary.
+For API route/request flow documentation, follow the OrangeBD Workflow request-flow style: request-by-request sections with exact route/action order, concrete filenames, clickable line references, request body/params, token/header behavior, wrapper/backend path, response handling, emitted events, parent/coordinator state changes, and next modal/page. In the codebase stage, expand the selected request into numbered micro-steps and include small state/template/watch/validation/loading/error/timer/dropdown/cookie/useState details instead of giving only a summary.
 
 ## Final Delivery Rule
 
-Every final answer for OrangeBD project work must include:
+Apply this to every software project reply, including short follow-ups, explanations, reviews, and blocked or partial work. For changes identify affected files and results. For reviews lead with findings and file/line references, then assumptions and summary. Include OrangeBD-specific checks only where applicable.
 
-```text
-what changed
-what was verified
-what was not verified and why
-OrangeBD project rules followed
-```
+Before any required browser QA prompts, include these two closing lines in the user's language. Keep them outside code and client deliverables. Honor an explicitly requested exact format.
 
-For code review requests, findings come first with file/line references, then assumptions, then summary.
+- **Project Workflow** — Say whether the relevant rules were followed, partially followed, blocked or unverified. Name the actual checks or evidence, any exception, and what remains unverified and why. Distinguish advice from execution. Never infer a pass from skipped checks. A rule that does not apply is not a failure.
+- **Next step** — Give the next concrete action and who needs to take it, or state that nothing remains in scope. In guided mode give only the next small step. Complete authorized work before reporting.
 
 ## Maintenance
 

@@ -1,6 +1,9 @@
 # OrangeBD Workflow
 
-Use this skill for OrangeBD project tasks. Apply only the rules that fit the current project, stack, and task; not every rule applies to every task. In the final response, include a short "OrangeBD rules followed" note listing the relevant rules applied and any important rules that did not apply.
+**Browser QA override.** Apply the session permission rule in ../SKILL.md before any browser step. Without explicit permission for agent browser testing in this session, treat all browser checks below as user instructions and pending checks. When needed, append both Live Browser QA Prompt and Manual QA Prompt after the workflow status and next step.
+
+
+Use this reference for OrangeBD project tasks. Apply relevant rules and report them in the shared Project Workflow status and Next step footer in ../SKILL.md.
 
 ## Skill file guardrail
 
@@ -51,7 +54,6 @@ Use this skill for OrangeBD project tasks. Apply only the rules that fit the cur
 ## Formatting
 
 - Preserve the repository formatter and style config.
-- Use 4-space tab/indent size when the project or editor formatting does not specify otherwise.
 - After formatting, review the diff and make sure unrelated code did not change unnecessarily.
 
 ## Design implementation
@@ -112,6 +114,8 @@ Use this skill for OrangeBD project tasks. Apply only the rules that fit the cur
 
 ## Documentation and explanation tasks
 
+Follow Mandatory project explanations in ../SKILL.md. Fit these details into the four stages.
+
 When the user asks for a detailed Antigravity-style explanation or asks to explain the complex parts of any topic, feature, component, flow, API, chart, UI section, bug, or code area, create an `.md` file and explain in Bangla while keeping technical terms in English. Make it very easy to understand, topic-wise, and practical enough that the user can rebuild or debug the same thing later. Cover page by page, feature by feature, file by file, phase by phase, and step by step as relevant. Include:
 
 - dashboard page, claimants page, and all relevant tabs when those are part of the task;
@@ -120,12 +124,12 @@ When the user asks for a detailed Antigravity-style explanation or asks to expla
 - all files each page depends on;
 - route/controller/page/component relationships and file dependency flow;
 - code snippets for each small part;
-- the most complex or easy-to-misunderstand parts first, with simple Bangla explanations and English technical terms;
+- complex parts at the point where they occur, with simple Bangla explanations and English technical terms;
 - data flow, state flow, event flow, API flow, rendering flow, and responsive/design flow where they apply;
 - why each important pattern exists, what can break, and common mistakes to avoid;
 - how to rebuild, extend, or debug the same feature again from scratch.
 
-When the user asks to understand "kon request kon file theke kothay jay", "file by file each request flow", "request flow", "route/API flow", or similar, create or update a dedicated `.md` file. Match the structure/style of `docs/request-flow-file-by-file.md` when that file exists in the project: start with a short mental model, then main files, request map tables, numbered flow sections for each route/API request, shared fetch/wrapper flow, middleware-vs-provider or framework timing, debug checklist, common mistakes, and a short final summary. Use Banglish/Bangla explanations with English technical terms.
+When the user asks to understand "kon request kon file theke kothay jay", "file by file each request flow", "request flow", "route/API flow", or similar, create or update a dedicated `.md` file. Within stage 3 only, adapt `docs/request-flow-file-by-file.md` when available. Include main files, request map tables, numbered flow sections for each route/API request, shared fetch/wrapper flow, middleware-vs-provider or framework timing, debug checklist, common mistakes, and a short final summary. Use Banglish/Bangla explanations with English technical terms.
 
 For request-flow docs, accuracy of order is mandatory:
 
@@ -147,7 +151,7 @@ Additional deep-dive prompt: keep this separate from the base request-flow-doc p
 
 - Use Codex-style code review for review requests: findings first, ordered by severity, with file/line references.
 - Add or run unit tests where appropriate for logic-heavy, shared, or regression-prone changes.
-- For frontend tasks, run the project build or typecheck when practical and use browser checks for visual/layout behavior. Do not use the user's Codex in-app browser unless they explicitly allow it for the task.
+- For frontend tasks, run the project build or typecheck when practical and prepare both QA prompts for visual/layout behavior. Do not use the user's Codex in-app browser unless they explicitly allow it for the task.
 - If a submit/save/release/approve/generate button is not connected to real persistence, keep the handler clearly stubbed or local-demo only, and report it as not API-integrated. Do not mark the flow as production-complete.
 - For each task, verify with a QA mindset before final delivery:
   - requirement is completed;
