@@ -1,6 +1,6 @@
 # Installed custom skill catalog
 
-Snapshot: 2026-10-21, after the approved seven-pair consolidation. This is a navigation list, not proof that a workflow is running. Resolve paths relative to the current agent skills root; use the Node router or the Python catalog with an explicit --root for live discovery. System/plugin discovery remains available through the Python catalog.
+Historical snapshot: 2026-10-21 (workflow rename updated 2026-12-18), after the approved seven-pair consolidation. This is a navigation list, not proof that a workflow is running. Resolve paths relative to the current agent skills root; use the Node router or the Python catalog with an explicit --root for live discovery. System/plugin discovery remains available through the Python catalog.
 
 ## Custom skills (42)
 
@@ -31,7 +31,7 @@ Snapshot: 2026-10-21, after the approved seven-pair consolidation. This is a nav
 - `openclaw-update-gateway-sync`: Safely update OpenClaw to the latest npm release, force-sync the running gateway app version on Windows, and preserve the Codex no-approval gateway launcher policy while treating OpenClaw/Codex auth as a strict no-touch zone. Use when the user asks to "update OpenClaw", "update gateway app", "sync gateway/app version", "fix version mismatch", "stop Telegram/plugin approval prompts after updates", or wants one-step update + restart + verification without touching auth profiles, Codex multi-auth, auth order, auth state, OAuth tokens, or model probes.
 - `opencode-browser-session-guard`: Install, repair, or audit shared Chrome tab isolation for parallel OpenCode conversations on Windows, preserving an existing persistent login. Use for tab takeover, shared MCP state, reconnect/cancellation races, or the OpenCode shared-browser launcher; not OpenClaw routing or general browser tasks.
 - `opencode-sync`: Repair OpenCode Go authentication and availability in OpenCode CLI, OpenCode Desktop, and Paseo, including expired API keys, 401 errors, CLI updates, and Console authorization. Also sync OpenCode Go model/tool routing for Codex Desktop/Relay AI and OpenClaw when requested.
-- `orangebd-project`: Strict OrangeBD project workflow and framework-specific pattern guardrails. Use whenever working on OrangeBD projects or related codebases such as CPIS, Accessimate, HeyHomex, React, Next.js App Router, Nuxt, Vue, Laravel, Inertia, admin panels, dashboards, reports, API integration, auth, route groups, Server/Client Components, pagination, hydration, reusable fields/components, Figma-to-code, QA, project documentation, or future projects that should follow OrangeBD conventions. Also handle requests using the former skill name orangebd-workflow.
+- `project-workflow`: Default workflow for all software projects, including OrangeBD, portfolio, personal and client work. Use for planning, development, bug fixes, QA, GitHub Actions CI/CD, branch protection, PostgreSQL, Neon, Prisma, migrations, deployment, staging verification and handoff. Covers Next.js, React, Nuxt, Vue, NestJS, Laravel, Inertia, Vercel and Cloudflare exceptions. Former names orangebd-project and orangebd-workflow.
 - `pdf`: Use when tasks involve reading, creating, or reviewing PDF files where rendering and layout matter; prefer visual checks by rendering pages (Poppler) and use Python tools such as `reportlab`, `pdfplumber`, and `pypdf` for generation and extraction.
 - `prompt-book`: Store and reuse comparison-study prompts. Use when the user wants to study similar topics together, compare related topics, build a common syllabus, or ask for differences between frameworks, tools, or concepts such as Vue and React.
 - `relay-ai-cli`: Launch Claude Code and OpenAI Codex against your AI provider registry. Use for alef-agent, multi-model agent workflows, NDJSON stream-json, and non-interactive codex exec --json.
@@ -49,4 +49,4 @@ Snapshot: 2026-10-21, after the approved seven-pair consolidation. This is a nav
 
 ## Former names
 
-Use the seven mappings in `skill-aliases.json`; do not restore retired entrypoints during synchronization.
+Use the eight mappings in `skill-aliases.json`; do not restore retired entrypoints during synchronization.

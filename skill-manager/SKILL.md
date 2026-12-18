@@ -38,7 +38,7 @@ python "$SKILL_DIR/scripts/catalog-skills.py" --write "$SKILL_DIR/references/ski
 
 ## Confidence Rules
 
-- **High confidence**: the user names the domain/tool/artifact directly, e.g. Vue data flow -> `vue-data-debugger`, PDF layout -> `pdf`, OrangeBD project work -> `orangebd-project`.
+- **High confidence**: the user names the domain/tool/artifact directly, e.g. Vue data flow -> `vue-data-debugger`, PDF layout -> `pdf`, software project work including OrangeBD -> `project-workflow`.
 - **Medium confidence**: the task shares strong keywords with a skill, but the artifact or repo context should be checked first.
 - **Low confidence**: generic coding, explanation, or shell tasks with no strong skill match. Do not force a skill.
 - Treat skills with TODO descriptions as low-confidence unless the user explicitly names them or their folder content confirms relevance.
