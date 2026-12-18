@@ -1,0 +1,4 @@
+interface:
+  display_name: "Project Workflow"
+  short_description: "Plan, build, test and verify projects through staging"
+  default_prompt: "Use $project-workflow to inspect this project and apply the relevant delivery, CI/CD and QA steps."

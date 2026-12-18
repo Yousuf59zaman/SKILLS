@@ -1,4 +1,0 @@
-interface:
-  display_name: "OrangeBD Project"
-  short_description: "OrangeBD React/Next and Nuxt/Vue project patterns."
-  default_prompt: "Use $orangebd-project to inspect this codebase and apply the matching React/Next.js or Nuxt/Vue OrangeBD pattern."

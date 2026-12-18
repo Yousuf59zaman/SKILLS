@@ -1,9 +1,15 @@
 ---
-name: orangebd-project
-description: "Strict OrangeBD project workflow and framework-specific pattern guardrails. Use whenever working on OrangeBD projects or related codebases such as CPIS, Accessimate, HeyHomex, React, Next.js App Router, Nuxt, Vue, Laravel, Inertia, admin panels, dashboards, reports, API integration, auth, route groups, Server/Client Components, pagination, hydration, reusable fields/components, Figma-to-code, QA, project documentation, or future projects that should follow OrangeBD conventions. Also handle requests using the former skill name orangebd-workflow."
+name: project-workflow
+description: "Default workflow for all software projects, including OrangeBD, portfolio, personal and client work. Use for planning, development, bug fixes, QA, GitHub Actions CI/CD, branch protection, PostgreSQL, Neon, Prisma, migrations, deployment, staging verification and handoff. Covers Next.js, React, Nuxt, Vue, NestJS, Laravel, Inertia, Vercel and Cloudflare exceptions. Former names orangebd-project and orangebd-workflow."
 ---
 
-# OrangeBD Project
+# Project Workflow
+
+Apply to every software project, including unfamiliar stacks. Read [delivery through staging](references/delivery-through-staging.md) first and use the steps relevant to the task. Follow actual repository constraints and owner instructions. This default never grants permission to publish or deploy. Keep specialized OrangeBD conventions scoped to OrangeBD and compatible projects.
+
+## Exceptions
+
+For provider, stack or process differences use the [Exceptions section](references/delivery-through-staging.md#exceptions) and record the deviation under `## Exceptions` in the project delivery record. Cloudflare Pages and Workers are provider-specific examples.
 
 ## Unified office rules
 
