@@ -1,6 +1,6 @@
 # QA, Review, Documentation, and Delivery Rules
 
-**Browser QA override.** Apply the session permission rule in ../SKILL.md before any browser step. Without explicit permission for agent browser testing in this session, treat all browser checks below as user instructions and pending checks. When needed, append both Live Browser QA Prompt and Manual QA Prompt after the workflow status and next step.
+**Browser QA override.** Apply the session permission rule in ../SKILL.md before any browser step. Without explicit permission for agent browser testing in this session, treat all browser checks below as user instructions and pending checks. Follow the handoff rule in ../SKILL.md. For browser QA execution or retest reports, omit both QA prompts even on failure or blockage. This overrides prompt instructions below.
 
 
 Use this reference before final delivery, code review, documentation tasks, frontend UI tasks, and API integration tasks.
@@ -90,7 +90,7 @@ Execution rules:
 
 - Never claim frontend E2E coverage when only backend Supertest/API E2E suites exist.
 - Never replace automated Playwright E2E with `"echo No web tests added yet"` on a production-bound web app; disclose missing web E2E as an explicit gap.
-- Running Playwright locally through an AI agent counts as browser testing and requires explicit in-session permission under `../SKILL.md`. Without that permission, author/review test code only, run non-browser checks (Layers 1–2, lint, typecheck, build), and provide both copy-ready QA prompts.
+- Running Playwright locally through an AI agent counts as browser testing and requires explicit in-session permission under `../SKILL.md`. Without that permission, author/review test code only, run non-browser checks (Layers 1–2, lint, typecheck, build), and provide both copy-ready QA prompts only for project handoffs.
 
 ## Bug Fixes Include Regression Verification
 
@@ -199,7 +199,7 @@ For complex dashboard/report/claimant/admin flows, cover all relevant tabs and p
 
 ## Delivery Response
 
-Follow the Final Delivery Rule in ../SKILL.md for every project reply. Report changed files where applicable, checks, gaps and reasons. Include applicable OrangeBD details in that same status. Give the next step before any required browser QA prompts.
+Follow the Final Delivery Rule in ../SKILL.md for every project reply. Report changed files where applicable, checks, gaps and reasons. Include applicable OrangeBD details in the answer. Give the next step before any required browser QA prompts.
 
 For docs-only tasks, say no build was needed.
 

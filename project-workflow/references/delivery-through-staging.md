@@ -1,6 +1,6 @@
 # Project delivery through staging
 
-**Browser QA override.** Apply the session permission rule in ../SKILL.md before any browser step. Without explicit permission for agent browser testing in this session, treat all browser checks below as user instructions and pending checks. When needed, append both Live Browser QA Prompt and Manual QA Prompt after the workflow status and next step.
+**Browser QA override.** Apply the session permission rule in ../SKILL.md before any browser step. Without explicit permission for agent browser testing in this session, treat all browser checks below as user instructions and pending checks. Follow the handoff rule in ../SKILL.md. For browser QA execution or retest reports, omit both QA prompts even on failure or blockage. This overrides prompt instructions below.
 
 
 Use this sequence for new projects. For existing projects inspect the current stage and apply the relevant steps. Preserve existing delivery contracts. Mark inapplicable steps explicitly. A workflow supplies guidance only. Verify authorization for writes, pushes, merges, database changes and deployments. If the owner is practicing manually, explain one step at a time and verify the result before advancing.

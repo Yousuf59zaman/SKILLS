@@ -1,6 +1,6 @@
 # OrangeBD Workflow
 
-**Browser QA override.** Apply the session permission rule in ../SKILL.md before any browser step. Without explicit permission for agent browser testing in this session, treat all browser checks below as user instructions and pending checks. When needed, append both Live Browser QA Prompt and Manual QA Prompt after the workflow status and next step.
+**Browser QA override.** Apply the session permission rule in ../SKILL.md before any browser step. Without explicit permission for agent browser testing in this session, treat all browser checks below as user instructions and pending checks. Follow the handoff rule in ../SKILL.md. For browser QA execution or retest reports, omit both QA prompts even on failure or blockage. This overrides prompt instructions below.
 
 
 Use this reference for OrangeBD project tasks. Apply relevant rules and report them in the shared Project Workflow status and Next step footer in ../SKILL.md.
@@ -151,7 +151,7 @@ Additional deep-dive prompt: keep this separate from the base request-flow-doc p
 
 - Use Codex-style code review for review requests: findings first, ordered by severity, with file/line references.
 - Add or run unit tests where appropriate for logic-heavy, shared, or regression-prone changes.
-- For frontend tasks, run the project build or typecheck when practical and prepare both QA prompts for visual/layout behavior. Do not use the user's Codex in-app browser unless they explicitly allow it for the task.
+- For frontend tasks, run the project build or typecheck when practical and prepare both QA prompts for visual/layout handoffs only. Do not use the user's Codex in-app browser unless they explicitly allow it for the task.
 - If a submit/save/release/approve/generate button is not connected to real persistence, keep the handler clearly stubbed or local-demo only, and report it as not API-integrated. Do not mark the flow as production-complete.
 - For each task, verify with a QA mindset before final delivery:
   - requirement is completed;

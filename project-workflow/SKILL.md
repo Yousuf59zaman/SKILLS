@@ -11,9 +11,11 @@ Automatically read and apply this skill for every software project task and foll
 
 This hard rule overrides conflicting project, QA, regression, release, browser-first explanation and automatic browser routing defaults. Never run, trigger or delegate browser testing unless the user explicitly tells the agent to test in a browser in this session for the relevant scope. This covers live or local, visible or headless, automated E2E, screenshots for testing, agents, Muse, browser tools and fallback attempts. Generic requests to fix, verify, test, deploy or explain, prior sessions, available tools and generating a prompt grant no permission. Check scripts before running them. Continue permitted non-browser checks separately. For browser-first explanations guide the user through the UI. Only after explicit permission follow the authorized browser routing and scope. Stop on revocation. Permission expires with this session.
 
-Whenever browser QA is needed, end the reply with these two separate, copy-ready blocks after Project Workflow and Next step. This order overrides the usual two-line ending. Keep prompts in chat. Give both even after an authorized pass, tailored for rechecking. Do not execute the prompts automatically. Mark each unperformed pass pending and distinguish user reports from agent observations.
+**Browser QA execution or retest.** If the task itself is to run browser QA and report results, omit both QA prompts. This includes a user asking you to execute a copied Live Browser QA Prompt, even without that heading. Report pass, fail, partial or blocked with evidence, expected versus actual behavior, reproduction steps for failures and any untested scope. Keep **Next step**. Do not issue another testing assignment or manual checklist unless the user explicitly requests one. This exception takes precedence over all prompt requirements below and in references.
 
-1. **Live Browser QA Prompt** — Write a standalone instruction the user can send to a testing agent. Specify the actual environment and route, role, safe test data, actions, expected results, relevant desktop/mobile and regression cases, console/network checks and evidence to report (pass/fail/blocked, actual vs expected, reproduction). Limit it to the requested test. Exclude secrets and unauthorized writes.
+**Project handoff.** For other project work that needs browser QA, including implementation plus testing, end with these two separate, copy-ready blocks after **Next step**. Keep both even after an authorized check within that broader task. A request to write a QA prompt is a handoff. Do not run generated prompts automatically. Mark unperformed checks pending and distinguish user reports from agent observations.
+
+1. **Live Browser QA Prompt** — Write a standalone instruction the user can send to a testing agent. Specify the actual environment and route, role, safe test data, actions, expected results, relevant desktop/mobile and regression cases, console/network checks and evidence to report (pass/fail/blocked, actual vs expected, reproduction). Limit it to the requested test. Exclude secrets and unauthorized writes. End the testing instruction with "Report findings and evidence. Do not generate another agent or manual QA prompt."
 2. **Manual QA Prompt** — Give the owner simple numbered steps in their language. Include what to open, what to click or enter, what should appear at each step, and what to report if it fails. Use the same example. Label unknown URLs or inputs as placeholders. Omit both blocks when browser testing is irrelevant.
 
 ## Mandatory project explanations
@@ -282,9 +284,10 @@ For API route/request flow documentation, follow the OrangeBD Workflow request-f
 
 Apply this to every software project reply, including short follow-ups, explanations, reviews, and blocked or partial work. For changes identify affected files and results. For reviews lead with findings and file/line references, then assumptions and summary. Include OrangeBD-specific checks only where applicable.
 
-Before any required browser QA prompts, include these two closing lines in the user's language. Keep them outside code and client deliverables. Honor an explicitly requested exact format.
+Apply the workflow silently. Omit the workflow status footer. Mention relevant results, checks and limitations naturally in the answer. Distinguish advice from execution. Never infer a pass from skipped checks.
 
-- **Project Workflow** — Say whether the relevant rules were followed, partially followed, blocked or unverified. Name the actual checks or evidence, any exception, and what remains unverified and why. Distinguish advice from execution. Never infer a pass from skipped checks. A rule that does not apply is not a failure.
+Close with one line in the user's language before any required browser QA prompts. Keep it outside code and client deliverables. Honor an explicitly requested exact format.
+
 - **Next step** — Give the next concrete action and who needs to take it, or state that nothing remains in scope. In guided mode give only the next small step. Complete authorized work before reporting.
 
 ## Maintenance
