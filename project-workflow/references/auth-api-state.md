@@ -2,7 +2,27 @@
 
 Use this reference whenever a task touches login/logout, route protection, API integration, cookies, tokens, current user state, CMS auth, SSR, browser-only libraries, media players, maps, or Nuxt hydration.
 
-## Auth Flow
+## Session Strategy Priority
+
+Choose the session mechanism in this strict order:
+
+### Priority 1 (Default / Recommended): Server-Owned `HttpOnly` Cookie + BFF / Server Session
+
+Use this **first** for all new projects and whenever the framework provides a server layer (Next.js Route Handlers, Nuxt Nitro `server/api/`, Laravel server session/Sanctum):
+
+```text
+login/register/OAuth/logout -> server endpoint (Next Route Handler / Nuxt server/api / Laravel controller)
+-> server sets HttpOnly, SameSite=Lax (or stricter), Secure (HTTPS/prod), Path=/, explicit Max-Age cookie
+-> server/BFF reads the HttpOnly cookie and attaches Authorization: Bearer <token> (or verifies server session)
+-> browser JS never reads the raw JWT and never receives private backend URLs or secrets
+-> allowlist and normalize paths on any BFF proxy route
+```
+
+### Priority 2 (Secondary / Existing Direct-Backend Parity): Role Token Cookies (`useCookie` / Bearer)
+
+Keep the existing direct-backend role-token flow documented below (`XADM-TOKEN`, `XCTN-TOKEN`, `XCMS-TOKEN`, `XADV-TOKEN` with Nuxt `useCookie` or centralized browser cookie helpers + `Authorization: Bearer <token>`) as **second priority**, only when maintaining an existing repository or backend contract that strictly requires browser-readable tokens (such as existing Accessimate / HeyHomex Nuxt `dev` branches). Minimize token lifetime, centralize cookie helpers, guard against XSS, and prefer migrating to Priority 1 when feasible.
+
+## Auth Flow (Priority 2 — Existing Nuxt / Direct-Backend Pattern)
 
 Nuxt apps follow:
 

@@ -471,6 +471,38 @@ A cookie-presence check is optimistic routing, not secure authorization. Re-veri
 
 ## Authentication And Session Architecture
 
+Always select the session strategy in strict priority order:
+
+### Priority 1 (Default / Recommended): Server-Owned `HttpOnly` Cookie + BFF Session
+
+Use this as the **first-choice default** for new Next.js projects and whenever you control the frontend server boundary (verified pattern from HeyHomeX Next + Nest):
+
+```text
+1. Browser submits login/register/OAuth callback/logout/switch-role to Next.js Route Handlers under src/app/api/auth/*/route.ts.
+2. Route Handler validates input (e.g. Zod) and calls the backend using serverApi (import "server-only") with server-only API_INTERNAL_URL.
+3. On success, the server writes the session token into an HttpOnly cookie:
+     HttpOnly: true
+     SameSite: "lax" (or stricter as required)
+     Secure: process.env.NODE_ENV === "production" (always true on HTTPS)
+     Path: "/"
+     Max-Age / Expires: explicit lifetime matching backend session expiry
+4. Server Components and route-group layouts read the cookie via src/lib/auth/session.ts (import "server-only") and verify the active session/role against the backend (getSession, requireSession, requireRole).
+5. Client Components call a typed client wrapper (src/lib/api/client.ts) targeting Next.js BFF routes (/api/auth/* or allowlisted /api/backend/*). The BFF reads the HttpOnly cookie on the server, attaches Authorization: Bearer <token>, and returns only the safe DTO payload.
+6. Browser JavaScript never reads the JWT and never receives the internal backend URL.
+```
+
+Required guardrails for Priority 1:
+
+- Mark server session and server API modules with `import "server-only"`.
+- Never expose `API_INTERNAL_URL` or auth secrets with `NEXT_PUBLIC_`.
+- If using a catch-all BFF proxy (`src/app/api/backend/[...path]/route.ts`), normalize path segments, reject `..` / encoded traversal, and enforce an explicit allowed backend route prefix list.
+- On logout, revoke the backend session when supported and always clear the `HttpOnly` cookie on the server (`cookies().delete(SESSION_COOKIE)`).
+- Re-verify authorization near protected data, Route Handlers, Server Actions, and backend endpoints; do not rely solely on layout checks.
+
+### Priority 2 (Secondary / Legacy & Direct-Backend Parity): Browser-Readable Role Tokens
+
+Keep and use this approach **only as second priority** when an existing repository or backend contract strictly requires direct browser-to-backend bearer tokens or migration parity (for example, the Accessimate Nuxt-to-Next parity flow):
+
 Use separate role tokens only when the backend contract genuinely separates sessions:
 
 ```text
@@ -481,38 +513,20 @@ XCMS-TOKEN = CMS machine/client token
 
 Centralize names and header constants in `src/lib/auth/authConstants.ts`. Do not repeat cookie strings in hooks, layouts, API wrappers, or components.
 
-Prefer production session cookies set on the server with:
+Do not copy the inspected `document.cookie` helper as the default for a new production session. Client-readable cookies increase XSS exposure and cannot be `HttpOnly`. When Priority 2 is required by an existing backend contract:
 
 ```text
-HttpOnly
-Secure in HTTPS environments
-SameSite=Lax or stricter as required
-Path=/
-explicit Max-Age or Expires
-```
-
-Do not copy the inspected `document.cookie` helper as the default for a production session. It exists as a migration-compatible baseline for a backend token flow. Client-readable cookies increase XSS exposure and cannot be `HttpOnly`.
-
-When the frontend must call an external backend directly with a bearer token, decide explicitly between:
-
-```text
-1. Browser-readable token required by backend contract
-   -> minimize lifetime and scope
-   -> apply CSP and XSS controls
-   -> keep token handling centralized
-
-2. Recommended server-owned session/BFF flow
-   -> login through a Route Handler or Server Action
-   -> set HttpOnly cookie on the server
-   -> call backend from server-side code
-   -> return only required DTO data to the browser
+-> minimize token lifetime and scope
+-> apply CSP and XSS controls
+-> keep browser cookie handling centralized in src/lib/auth/browserCookies.ts
+-> keep the security caveat visible so the project can migrate to Priority 1 (HttpOnly BFF) when the backend contract allows
 ```
 
 Do not treat route layouts as the only authorization layer. Use a server-only session/DAL helper for secure checks near data.
 
-### Shared Admin Provider Pattern
+#### Priority 2 Reference: Shared Admin Provider Pattern (Accessimate Parity)
 
-For the current Accessimate parity-first admin flow, keep the selected direct backend API and `XADM-TOKEN` flow centralized:
+For the existing Accessimate parity-first admin flow, keep the selected direct backend API and `XADM-TOKEN` flow centralized:
 
 ```text
 AdminAuthProvider state:
@@ -1025,6 +1039,16 @@ no raw <a href> for internal menu routes unless an external URL is intentional
 
 ## Testing And QA
 
+Follow the **3-Layer Testing Standard** in `qa-delivery.md`:
+
+```text
+Layer 1 — Unit (Vitest / Jest):      pure utils, formatters, Zod/DTO schemas, isolated component logic
+Layer 2 — Backend API E2E:           Jest + Supertest (or backend equivalent) against disposable PostgreSQL
+Layer 3 — Frontend Browser E2E:      Playwright (@playwright/test) for 8-15 critical journeys (auth/HttpOnly reload, role redirects, core flows, desktop/mobile, console/network errors)
+```
+
+*Note:* Running Playwright locally via an AI agent requires explicit in-session browser QA permission (`../SKILL.md`); CI runs Playwright headlessly on PRs against the built app.
+
 Inspect `package.json` and run available scripts. For the Accessimate baseline use:
 
 ```text
@@ -1100,7 +1124,7 @@ Build a new OrangeBD Next project in this order:
 4. Create role shell components under src/layouts.
 5. Create headers, sidebars, buttons, inputs, loaders, and error UI.
 6. Define env.ts and server-env.ts with strict public/private separation.
-7. Define auth constants and choose the production session strategy.
+7. Define auth constants and choose the session strategy (Priority 1: server-owned HttpOnly cookie + BFF default; Priority 2: direct-backend bearer cookie only when existing contract/parity requires).
 8. Build request.ts with typed request options and errors.
 9. Add thin admin/citizen/CMS API wrappers.
 10. Add shared role auth providers when header/login/logout need common state.

@@ -61,9 +61,36 @@ Run the narrowest useful check:
 typecheck for TS logic
 build for integration
 lint only when relevant and safe
-browser check for UI/layout
+browser check for UI/layout (only with explicit in-session browser QA permission)
 API/manual check for interactive flows when credentials/server available
 ```
+
+## 3-Layer Testing Standard (Unit + API E2E + Frontend Playwright E2E)
+
+Do not confuse backend API E2E tests (Supertest/HTTP) with frontend browser E2E tests (Playwright). Keep every full-stack or web+API project balanced across three layers:
+
+| Layer | Tooling | What It Covers | Scope & Cadence |
+|---|---|---|---|
+| **1. Unit Tests** | Jest, Vitest, Pytest, PHPUnit | Pure utils/formatters, DTO/Zod validation, state normalizers, isolated UI logic | Fast (ms); run locally and on every CI push/PR |
+| **2. Backend API E2E** | Jest + Supertest, FastAPI TestClient/Pytest, Laravel Feature tests + disposable PostgreSQL | Endpoints, `JwtAuthGuard`/session checks, RBAC/403 denial, 422 validation, DB migrations/transactions, soft-delete/restore, pagination/filter/sort, webhook/idempotency logic | Full backend contract; wire into CI with a disposable PostgreSQL service + applied migrations |
+| **3. Frontend Browser E2E** | Playwright (`@playwright/test`) | Real browser clicks, forms, `HttpOnly` cookie persistence across reloads, protected route & role redirects, hydration, desktop + mobile viewports, zero uncaught console errors, zero unexpected 4xx/5xx network calls | Focused on **8–15 critical user journeys** (not every minor page, to avoid slow/flaky suites); run headlessly in CI on PRs |
+
+Critical Playwright journeys to prioritize:
+
+```text
+1. Public discovery -> search/filter -> detail page (including direct reload / SSR check)
+2. Registration / login / logout / HttpOnly session persistence after reload
+3. Protected route denial and role-based redirects (guest -> login, wrong role -> own dashboard)
+4. Core workspace flow (favorites/save, primary create/edit/delete or checkout happy path)
+5. Admin table smoke (backend search/filter/pagination + error/empty handling)
+6. Desktop + mobile viewport layout and zero uncaught console / unexpected network failures
+```
+
+Execution rules:
+
+- Never claim frontend E2E coverage when only backend Supertest/API E2E suites exist.
+- Never replace automated Playwright E2E with `"echo No web tests added yet"` on a production-bound web app; disclose missing web E2E as an explicit gap.
+- Running Playwright locally through an AI agent counts as browser testing and requires explicit in-session permission under `../SKILL.md`. Without that permission, author/review test code only, run non-browser checks (Layers 1–2, lint, typecheck, build), and provide both copy-ready QA prompts.
 
 ## Bug Fixes Include Regression Verification
 

@@ -171,14 +171,19 @@ Backend owns scalable list operations.
 Before wiring data:
 
 ```text
-1. Find the existing fetch wrapper: Next `adminApi`/`citizenApi`/`cmsApi` through `fetchAdmin.ts`/`fetchCitizen.ts`/`fetchCMS.ts`; Nuxt `$fetchAdmin`/`$fetchCitizen`/`$fetchCMS`; or the inspected project equivalent.
+1. Find the existing fetch wrapper: Priority 1 server-owned `HttpOnly` session/BFF (`serverApi` + Route Handler/Nitro BFF + typed client wrapper); or Priority 2 direct-backend role wrappers (Next `adminApi`/`citizenApi`/`cmsApi` through `fetchAdmin.ts`/`fetchCitizen.ts`/`fetchCMS.ts`; Nuxt `$fetchAdmin`/`$fetchCitizen`/`$fetchCMS`; or the inspected project equivalent).
 2. Confirm base URL/env key.
-3. Confirm token/cookie/header behavior.
+3. Confirm token/cookie/header behavior using the **Session and Cookie Priority** below.
 4. Confirm endpoint, method, request body, and response shape.
 5. Confirm pagination shape and permission shape for lists.
 6. Confirm loading, error, empty, auth redirect, and validation behavior.
-7. For auth/state changes, use `references/auth-api-state.md` scenario rules before choosing `useState` vs Pinia, `router.push` vs hard reload, or page permission/role metadata.
+7. For auth/state changes, use `references/auth-api-state.md` and `references/react-nextjs-patterns.md` scenario rules before choosing `useState` vs Pinia, `router.push` vs hard reload, or page permission/role metadata.
 ```
+
+### Session and Cookie Priority
+
+1. **Priority 1 (Default — Server-Owned `HttpOnly` Cookie + BFF Session):** Use this first for all new projects and whenever the stack allows a server boundary (Next.js Route Handlers, Nuxt Nitro `server/api/`, Laravel server sessions). Set the session cookie on the server with `HttpOnly`, `SameSite=Lax` (or stricter), `Secure` in HTTPS/production, `Path=/`, and explicit `Max-Age`/`Expires`. Keep backend secrets and internal backend URLs (`API_INTERNAL_URL`) server-only (`import "server-only"` / private runtime config), attach `Authorization: Bearer <token>` only on the server/BFF side so browser JavaScript never reads the JWT, and validate/allowlist any BFF proxy paths to prevent traversal.
+2. **Priority 2 (Secondary — Direct-Backend Bearer Token / Browser-Readable Cookie):** Keep and follow the existing direct-backend role-token flow (`XADM-TOKEN`, `XCTN-TOKEN`, `XCMS-TOKEN`, `XADV-TOKEN` via centralized browser cookie helpers / Nuxt `useCookie` + `Authorization: Bearer <token>`) **only** when maintaining an existing repository or backend contract that strictly requires browser-readable tokens or migration parity (such as Accessimate/OrangeBD direct-backend parity). Minimize token lifetime/scope, centralize cookie helpers, apply XSS/CSP controls, and keep the security caveat visible.
 
 Expected admin list response shape:
 
@@ -244,6 +249,16 @@ Follow the app's current design system first.
 - Role-specific shells should stay split: `Admin`, `Citizen`, `Guest`, `Agent`, `Advertiser`, etc.
 - For responsive UI, check mobile/tablet/desktop where relevant.
 - Do not redesign existing screens unless explicitly asked.
+
+## 3-Layer Testing Standard
+
+Structure automated verification across three distinct layers instead of overloading one tool (details in `references/qa-delivery.md`):
+
+1. **Layer 1 — Unit Tests (Jest / Vitest / PHPUnit):** Pure helpers, DTO/schema validation, formatters, normalizers, and isolated component logic.
+2. **Layer 2 — Backend API E2E / Integration (Jest + Supertest / Pytest / Laravel Feature Tests + disposable PostgreSQL):** HTTP contracts, auth guards, RBAC/403 denial, 422 validation, DB transactions, pagination/filter/sort, and idempotency — wired into CI with a disposable database.
+3. **Layer 3 — Frontend / Full-Stack Browser E2E (Playwright `@playwright/test`):** **8–15 critical user journeys** in a real browser (public discovery/details, auth login/logout + `HttpOnly` cookie persistence, protected route/role redirects, key CRUD/checkout happy paths, desktop + mobile viewports, zero uncaught console or unexpected 4xx/5xx network errors). Do not write brittle Playwright tests for every trivial static page; keep edge cases in Layers 1–2.
+
+*Browser QA permission boundary:* In GitHub Actions CI, Playwright runs headlessly on PRs against the built app and disposable test DB. Locally inside an agent session, running or delegating Playwright STILL requires explicit in-session browser QA permission under the Browser QA hard rule above.
 
 ## Documentation Rule
 
