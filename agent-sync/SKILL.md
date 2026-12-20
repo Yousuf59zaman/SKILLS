@@ -37,6 +37,27 @@ node skills/agent-sync/scripts/agent-sync.mjs mcp --apply
 node skills/agent-sync/scripts/agent-sync.mjs cli --apply
 ```
 
+## Project workflow on another PC
+
+Run the following from the trusted SKILLS checkout after pulling the intended revision. Review the preview first. This installs only the adjacent `project-workflow` and updates its five instruction blocks, creating missing skill roots. It backs up and replaces different local copies of that skill with the checkout version. It does not publish, install tools, or change MCP or PATH. A Git pull by itself never runs this script.
+
+```powershell
+node ./agent-sync/scripts/agent-sync.mjs skills --install-workflow
+node ./agent-sync/scripts/agent-sync.mjs skills --install-workflow --apply
+```
+
+Normal `skills` and `all` runs also reconcile workflow instructions for installed workflows even if skill contents already match. Use `--no-workflow-instructions` to skip this step. Custom skill roots never update global instructions. Only `--apply` writes instructions. Check the per-agent actions in text or `workflowInstructions` in JSON. Reload the clients or open fresh sessions after changes.
+
+The portable template is `references/project-workflow-default.md`. Keep it aligned with the project-workflow rules. It contains only the managed block. Never copy an entire personal instruction file to another machine. The script substitutes the destination skill path and updates only the marked section in each of these files.
+
+- Codex `~/.codex/AGENTS.md`
+- Claude `~/.claude/CLAUDE.md`
+- Antigravity `~/.gemini/GEMINI.md`
+- OpenCode `~/.config/opencode/AGENTS.md`
+- VS Code `%APPDATA%/Code/User/prompts/owner-context.instructions.md` on Windows
+
+Existing instruction files are backed up privately under the sync backup directory before edits. Preserve unrelated rules and never publish the backups. Repair malformed or duplicate markers and incompatible VS Code scopes before retrying a blocked target. Run `node --test scripts/test-workflow-instructions.mjs` from agent-sync for offline checks.
+
 ## Skills sync
 
 Bundled script:

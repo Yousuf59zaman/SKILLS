@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { syncWorkflowInstructions } from './sync-workflow-instructions.mjs';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { assertSafeSkillApply, assertSafeGitHooks, isCodexOnlySkillId, isCodexOnlyCanonicalRoot, CODEX_ONLY_SKILL_IDS } from './sync-safety.mjs';
@@ -41,7 +43,7 @@ const PUBLISH_BLOCKED_BASENAMES = new Set([
 ]);
 
 function usage(exitCode = 0) {
-  console.log(`Usage: node scripts/sync-agent-skills.mjs [options]\n\nOptions:\n  --apply                       Copy missing skills and replace outdated differing skills. Default is dry-run.\n  --create-missing-roots        Create missing root directories during --apply.\n  --json                        Print full JSON result.\n  --max-depth <n>               Recursive discovery depth under each root (default: 4).\n  --codex-root <path>           Override Codex skills root.\n  --claude-root <path>          Override Claude skills root.\n  --antigravity-root <path>     Override Antigravity skills root.\n  --vscode-root <path>          Override VSCode skills root.\n  --opencode-root <path>         Override OpenCode skills root.\n  --root <name=path>            Add/override a root. Example: --root antigravity=C:\\path\\skills\n  --include-dot                 Include dot/system folders during discovery (off by default).\n  --no-content-sync             Only copy missing skills; do not replace differing existing skills.\n  --mtime-tolerance-ms <n>      Block latest-wins replacement when different versions are this close in mtime (default: ${DEFAULT_MTIME_TOLERANCE_MS}).\n  --allow-ambiguous-latest      Allow latest-wins even when different versions have near-tied mtimes.\n  --no-github-check             Disable the mandatory GitHub compare report. Use only for explicit local-only runs.\n  --github-decision <choice>    Explicit GitHub decision: local-only, pull-merge, merge-and-push-branch, direct-push, manual-conflict-review.\n  --push-github                 After successful local apply, copy final source root skills to GitHub and push.\n  --github-repo <owner/repo>    GitHub repo to push to (default: Yousuf59zaman/SKILLS).\n  --github-worktree <path>      Local clone/worktree path (default: <codex-root>/.github/Yousuf59zaman-SKILLS).\n  --github-source <root-name>   Root to publish after sync (default: codex).\n  --github-branch <name>        Branch to push for GitHub publishing (default: generated agent-sync/<timestamp> branch).\n  --github-branch-prefix <name> Prefix for generated GitHub publish branch (default: ${DEFAULT_GITHUB_BRANCH_PREFIX}).\n  --github-direct-push         Push directly to the current GitHub worktree branch. Safer default is a new branch.\n  --help                        Show help.\n\nDefault roots:\n  codex       ${DEFAULT_ROOTS.codex}\n  claude      ${DEFAULT_ROOTS.claude}\n  antigravity ${DEFAULT_ROOTS.antigravity}\n`);
+  console.log(`Usage: node scripts/sync-agent-skills.mjs [options]\n\nOptions:\n  --install-workflow            Install only the adjacent trusted project-workflow with backups.\n  --no-workflow-instructions    Skip global workflow instruction updates.\n  --apply                       Copy missing skills and replace outdated differing skills. Default is dry-run.\n  --create-missing-roots        Create missing root directories during --apply.\n  --json                        Print full JSON result.\n  --max-depth <n>               Recursive discovery depth under each root (default: 4).\n  --codex-root <path>           Override Codex skills root.\n  --claude-root <path>          Override Claude skills root.\n  --antigravity-root <path>     Override Antigravity skills root.\n  --vscode-root <path>          Override VSCode skills root.\n  --opencode-root <path>         Override OpenCode skills root.\n  --root <name=path>            Add/override a root. Example: --root antigravity=C:\\path\\skills\n  --include-dot                 Include dot/system folders during discovery (off by default).\n  --no-content-sync             Only copy missing skills; do not replace differing existing skills.\n  --mtime-tolerance-ms <n>      Block latest-wins replacement when different versions are this close in mtime (default: ${DEFAULT_MTIME_TOLERANCE_MS}).\n  --allow-ambiguous-latest      Allow latest-wins even when different versions have near-tied mtimes.\n  --no-github-check             Disable the mandatory GitHub compare report. Use only for explicit local-only runs.\n  --github-decision <choice>    Explicit GitHub decision: local-only, pull-merge, merge-and-push-branch, direct-push, manual-conflict-review.\n  --push-github                 After successful local apply, copy final source root skills to GitHub and push.\n  --github-repo <owner/repo>    GitHub repo to push to (default: Yousuf59zaman/SKILLS).\n  --github-worktree <path>      Local clone/worktree path (default: <codex-root>/.github/Yousuf59zaman-SKILLS).\n  --github-source <root-name>   Root to publish after sync (default: codex).\n  --github-branch <name>        Branch to push for GitHub publishing (default: generated agent-sync/<timestamp> branch).\n  --github-branch-prefix <name> Prefix for generated GitHub publish branch (default: ${DEFAULT_GITHUB_BRANCH_PREFIX}).\n  --github-direct-push         Push directly to the current GitHub worktree branch. Safer default is a new branch.\n  --help                        Show help.\n\nDefault roots:\n  codex       ${DEFAULT_ROOTS.codex}\n  claude      ${DEFAULT_ROOTS.claude}\n  antigravity ${DEFAULT_ROOTS.antigravity}\n`);
   process.exit(exitCode);
 }
 
@@ -75,6 +77,8 @@ function parseArgs(argv) {
     if (a === '--help' || a === '-h') usage(0);
     else if (a === '--apply') opts.apply = true;
     else if (a === '--json') opts.json = true;
+    else if (a === '--install-workflow') opts.installWorkflow = true;
+    else if (a === '--no-workflow-instructions') opts.skipWorkflow = true;
     else if (a === '--create-missing-roots') opts.createMissingRoots = true;
     else if (a === '--include-dot') opts.includeDot = true;
     else if (a === '--no-content-sync') opts.contentSync = false;
@@ -112,6 +116,12 @@ function parseArgs(argv) {
   if (opts.githubDirectPush && opts.githubDecision && opts.githubDecision !== 'direct-push') throw new Error('--github-direct-push requires --github-decision direct-push when a decision is provided');
   if (opts.githubDirectPush && opts.githubBranch) throw new Error('--github-direct-push and --github-branch cannot be used together');
   opts.roots = Object.fromEntries(Object.entries(opts.roots).map(([k, v]) => [k, path.resolve(expandHome(v))]));
+  if (opts.installWorkflow) {
+    if (opts.pushGithub || !opts.contentSync) throw Error('--install-workflow cannot publish or use --no-content-sync');
+    opts.createMissingRoots = true;
+    opts.checkout = fileURLToPath(new URL('../../', import.meta.url));
+    opts.githubWorktree ??= opts.checkout;
+  }
   if (!opts.githubWorktree) opts.githubWorktree = path.join(opts.roots.codex || DEFAULT_ROOTS.codex, '.github', 'Yousuf59zaman-SKILLS');
   opts.githubWorktree = path.resolve(expandHome(opts.githubWorktree));
   return opts;
@@ -1081,13 +1091,25 @@ function main() {
   }).sort();
   const uniqueByRoot = Object.fromEntries(roots.map(r => [r.name, [...canonicalByRoot[r.name].keys()].filter(id => roots.filter(rr => canonicalByRoot[rr.name].has(id)).length === 1).sort()]));
 
+  const workflowId = 'project-workflow';
+  let checkoutSkill;
+  if (opts.installWorkflow) {
+    const dir = path.join(opts.checkout, workflowId);
+    const entry = discoverSkills(dir, opts).skills.find(s => s.path === dir && s.id === workflowId);
+    if (!entry || entry.skippedSymlinks || !fs.lstatSync(entry.skillMd).isFile() ||
+        !fs.existsSync(path.join(dir, 'references/delivery-through-staging.md'))) {
+      throw Error('Expected a complete sibling project-workflow in the trusted SKILLS checkout');
+    }
+    checkoutSkill = { ...entry, root: 'checkout' };
+  }
   const operations = [];
   const conflicts = [];
-  for (const id of [...allIds].sort()) {
+  for (const id of checkoutSkill ? [workflowId] : [...allIds].sort()) {
     if (isCodexOnlySkillId(id)) continue; // defense-in-depth: never synthesize ops for Codex-only ids
     const presentRoots = roots.filter(r => canonicalByRoot[r.name].has(id));
     const presentEntries = presentRoots.map(r => ({ root: r.name, ...canonicalByRoot[r.name].get(id) }));
-    const selected = opts.contentSync ? selectLatest(presentEntries, opts) : { latest: pickCanonical(presentEntries), ambiguous: [] };
+    const selected = checkoutSkill ? { latest: checkoutSkill, ambiguous: [] }
+      : opts.contentSync ? selectLatest(presentEntries, opts) : { latest: pickCanonical(presentEntries), ambiguous: [] };
     const latest = selected.latest;
     if (opts.contentSync && selected.ambiguous.length) {
       const summary = ambiguitySummary(latest, selected.ambiguous, opts);
@@ -1112,11 +1134,14 @@ function main() {
     const latestHash = latest.hash;
     for (const target of roots) {
       const existing = canonicalByRoot[target.name].get(id);
-      if (existing && existing.hash === latestHash) continue;
-
       const targetRootExists = fs.existsSync(target.root);
       const isMissing = !existing;
       const dest = existing ? existing.path : path.join(target.root, latest.folderName);
+      if (checkoutSkill && (existing?.skippedSymlinks || dest !== path.join(target.root, workflowId) ||
+          inventories[target.name].duplicates.some(d => d.id === workflowId))) {
+        throw Error('Review nonstandard or duplicate project-workflow in ' + target.name);
+      }
+      if (existing && existing.hash === latestHash) continue;
       const dryAction = isMissing ? 'would-copy-missing' : 'would-replace-outdated';
       const pendingAction = isMissing ? 'pending-copy-missing' : 'pending-replace-outdated';
       const op = {
@@ -1136,7 +1161,7 @@ function main() {
       };
 
       if (!isMissing && !opts.contentSync) continue;
-      if (!targetRootExists && !(opts.apply && opts.createMissingRoots)) {
+      if (!targetRootExists && !opts.createMissingRoots) {
         op.action = 'blocked-missing-root';
         op.reason = 'Target root does not exist; rerun with --create-missing-roots or pass the correct --<name>-root path.';
       } else if (isMissing && fs.existsSync(dest)) {
@@ -1231,7 +1256,33 @@ function main() {
     }
   }
 
+  // Custom or fixture roots must not write to the user's global instructions.
+  const workflowOps = operations.filter(o => o.id === workflowId);
+  const customRoots = roots.some(r => DEFAULT_ROOTS[r.name] !== r.root);
+  const skills = new Map();
+  const skip = opts.skipWorkflow ? 'disabled' : customRoots ? 'custom roots'
+    : workflowOps.some(o => o.action.startsWith('blocked-') || o.action === 'failed')
+      ? 'workflow sync blocked' : null;
+  if (!skip) {
+    for (const { name, root } of roots) {
+      const file = path.join(root, workflowId, 'SKILL.md');
+      if (fs.existsSync(file) || workflowOps.some(o => o.target === name && o.action === 'would-copy-missing')) {
+        skills.set(name, file);
+      }
+    }
+  }
+  const workflowInstructions = syncWorkflowInstructions({
+    skills, apply: opts.apply,
+    getBackupRoot: () => applied.backupRoot ??= makeBackupRoot(),
+  });
+  const instructionFailed = workflowInstructions.some(r => r.action === 'blocked');
+  const workflowFailed = instructionFailed || workflowOps.some(op => op.action === 'failed' || op.action.startsWith('blocked'));
+  if (opts.apply && workflowFailed) process.exitCode = 1;
+
   const result = {
+    workflowInstructions,
+    workflowInstructionsSkipped: skip,
+    installWorkflow: Boolean(opts.installWorkflow),
     apply: opts.apply,
     contentSync: opts.contentSync,
     allowAmbiguousLatest: opts.allowAmbiguousLatest,
@@ -1260,7 +1311,8 @@ function main() {
     excludedCodexOnlySkills,
     excludedCodexOnlyCount: excludedCodexOnlySkills.length,
     codexOnlySkillIds: [...CODEX_ONLY_SKILL_IDS],
-    note: opts.apply ? 'apply complete; missing skills copied and outdated differing skills replaced from latest version with backups (Codex-only skills excluded)' : 'dry-run only; pass --apply to copy missing skills and replace outdated differing skills (Codex-only skills excluded)',
+    note: workflowFailed ? 'Review blocked workflow sync before retrying.'
+      : opts.apply ? 'apply complete; missing skills copied and outdated differing skills replaced from latest version with backups (Codex-only skills excluded)' : 'dry-run only; pass --apply to copy missing skills and replace outdated differing skills (Codex-only skills excluded)',
   };
   if (githubSync?.failed) process.exitCode = 1;
 
@@ -1268,6 +1320,7 @@ function main() {
     console.log(JSON.stringify(result, null, 2));
     return;
   }
+  if (checkoutSkill) console.log('Installing project-workflow only, using checkout as source: ' + checkoutSkill.path);
   console.log(`Agent Skills Union Sync (${opts.apply ? 'APPLY' : 'DRY RUN'})`);
   console.log(`Rule: identical common means same skill id AND same folder content; if content differs, latest clear mtime wins, but ambiguous near-ties are blocked.`);
   for (const [name, info] of Object.entries(result.roots)) {
@@ -1283,6 +1336,10 @@ function main() {
   }
   for (const [name, ids] of Object.entries(uniqueByRoot)) {
     console.log(`Unique only in ${name}: ${ids.length}${ids.length ? ` (${ids.join(', ')})` : ''}`);
+  }
+  if (skip) console.log('Workflow instructions skipped: ' + skip);
+  for (const r of workflowInstructions) {
+    console.log('Workflow instructions ' + r.client + ': ' + r.action + (r.error ? ' - ' + r.error : ''));
   }
   printGithubDecision(githubSync);
   if (opts.apply) {
