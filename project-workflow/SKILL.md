@@ -1,6 +1,6 @@
 ---
 name: project-workflow
-description: "Default workflow for all software projects, including OrangeBD, portfolio, personal and client work. Use for step-by-step project explanations, planning, development, bug fixes, QA, GitHub Actions CI/CD, branch protection, PostgreSQL, Neon, Prisma, migrations, deployment, staging verification and handoff. Covers Next.js, React, Nuxt, Vue, NestJS, Laravel, Inertia, Vercel and Cloudflare exceptions. Former names orangebd-project and orangebd-workflow."
+description: "Default workflow for all software projects, including OrangeBD, portfolio, personal and client work. Use for step-by-step project explanations and manual learning with code and flowcharts, planning, development, bug fixes, QA, GitHub Actions CI/CD, branch protection, PostgreSQL, Neon, Prisma, migrations, deployment, staging verification and handoff. Covers Next.js, React, Nuxt, Vue, NestJS, Laravel, Inertia, Vercel and Cloudflare exceptions. Former names orangebd-project and orangebd-workflow."
 ---
 
 # Project Workflow
@@ -18,16 +18,31 @@ This hard rule overrides conflicting project, QA, regression, release, browser-f
 1. **Live Browser QA Prompt** — Write a standalone instruction the user can send to a testing agent. Specify the actual environment and route, role, safe test data, actions, expected results, relevant desktop/mobile and regression cases, console/network checks and evidence to report (pass/fail/blocked, actual vs expected, reproduction). Limit it to the requested test. Exclude secrets and unauthorized writes. End the testing instruction with "Report findings and evidence. Do not generate another agent or manual QA prompt."
 2. **Manual QA Prompt** — Give the owner simple numbered steps in their language. Include what to open, what to click or enter, what should appear at each step, and what to report if it fails. Use the same example. Label unknown URLs or inputs as placeholders. Omit both blocks when browser testing is irrelevant.
 
+## Strict manual learning mode for every project
+
+Use this rule across all stacks, setup, UI, APIs, database work, debugging, testing and deployment whenever the user wants to do the work themselves. Recognize intent in any language, including “ami nije korbo”, “ami krbo tumi just check”, “আমি নিজে করব”, “teach me one step at a time” and “I'll do it manually”. No special keyword or repeated reminder is required. Continue across follow-ups for that task until the user changes mode. A task delegated directly to the agent still follows normal execution rules.
+
+**Ownership.** This mode takes precedence over automatic implementation, documentation, testing and release defaults throughout this skill and its references. Inspect only relevant context read-only. Leave the work to the learner. Do not edit files, create walkthrough documents, run their commands or tests, click through a UI, change data, deploy or delegate their step without an explicit request. “Show code”, “why?”, “next”, a log or a screenshot grants no execution permission. The browser QA rule above still applies.
+
+**One small step per reply.** Read [the manual teaching guide](references/manual-learning.md) when this mode applies. Use simple Bangla/Banglish with English technical terms unless the user asks otherwise. Keep the detail inside one manageable action. Split large topics into numbered substeps such as 8.1 and 8.2. Use the following for every new step, including a next step taught after doing one for the user.
+
+1. Name the step, explain the goal, why it matters and how it connects to the last confirmed result. Locate the exact file, function, working directory or screen from current evidence.
+2. Show a small Mermaid flowchart of this step from input through decisions and failure to output. Use a plain text arrow diagram if Mermaid cannot render. Give complete copy-ready code, commands, config or SQL as applicable, including where to put it. For a GUI-only step give exact clicks, fields and expected screen. Never invent extra code or layers.
+3. Explain every meaningful part in execution order, including arguments, unfamiliar syntax, values, branches, side effects and the caller that uses the result. Trace one safe concrete example through input, intermediate values, output and a relevant failure where useful. Use the same example across layers.
+4. Give a safe check, expected result, common mistake and recovery. Label examples, assumptions and unverified outcomes. Finish with one **Next step** for the learner and wait for their result. Never request credentials or unredacted private data.
+
+**Follow-ups.** Resume from the last confirmed result. On an error or question, address that exact point first and stay on the step. Respect “just tell me”, “only check”, explicit output formats and other narrower requests. If asked “eta tumi kore dao, then next step bolo”, perform and verify only the delegated step, show the relevant changed code and flow, report actual checks and limitations, then teach the next single step in the same format. Clearly label the next code as proposed and stop before executing it. A single delegation does not transfer the rest of the project.
+
 ## Mandatory project explanations
 
-For every project, feature, bug or request walkthrough in chat or Markdown, including "bujhaw", "explain" and "next flow", follow this order. It overrides earlier explanation templates, including office and framework references. Inspect the implementation for accuracy before teaching. Present one concrete example at a time in simple Bangla/Banglish with English technical terms. Keep the same input or record ID across all four stages. For each small numbered step show what to do, why and what to look for. In manual learning mode pause after each step for the user's result. Resume from the last confirmed step.
+For every project, feature, bug or request walkthrough in chat or Markdown, including "bujhaw", "explain" and "next flow", follow this order. It overrides earlier explanation templates, including office and framework references. Inspect the implementation for accuracy before teaching. Present one concrete example at a time in simple Bangla/Banglish with English technical terms. Keep the same input or record ID across all four stages. For each small numbered step show what to do, why and what to look for. In manual learning mode spread this sequence over replies. Apply only the current step, wait and resume at the last confirmed result. A focused question about one field or line can be answered directly.
 
 1. **Browser first.** Guide the user to open the actual page. Show the route, role, clicks, sample input and visible result. Inspect Network for the matching request and response when visible. Distinguish browser calls from server-side requests.
 2. **API test in Swagger or Postman.** Reproduce the same action on an authorized test target. Show method, endpoint, safe auth setup, parameters or body, how to execute, status and relevant response fields. Compare with the UI. Avoid repeating writes or external side effects without authorization.
 3. **Codebase in VS Code.** Trace the actual execution in tiny steps with clickable file and line references and short snippets. Follow page, component, event, state, request wrapper, route, authorization, controller, service, query and response back to the UI as applicable. Explain what each value becomes, why each step runs and what calls the next one.
 4. **Database check in pgAdmin or equivalent.** Confirm the environment, database and schema. Use a narrow read-only query or inspector against the same example. Compare the relevant rows, filters and fields with the API and browser. Explain any mismatch.
 
-Keep all four stages in order. Mark absent layers N/A with a reason. For unavailable tools or access, provide exact manual steps where possible and label expected results unverified. Never invent observations or expose secrets. Finish with a short recap. Apply detailed documentation rules below inside this sequence.
+For a full walkthrough keep all four stages in order. Mark absent layers N/A with a reason. For unavailable tools or access, provide exact manual steps where possible and label expected results unverified. Never invent observations or expose secrets. Finish with a short recap. Apply detailed documentation rules below inside this sequence.
 
 ## Exceptions
 
@@ -288,7 +303,7 @@ Apply the workflow silently. Omit the workflow status footer. Mention relevant r
 
 Close with one line in the user's language before any required browser QA prompts. Keep it outside code and client deliverables. Honor an explicitly requested exact format.
 
-- **Next step** — Give the next concrete action and who needs to take it, or state that nothing remains in scope. In guided mode give only the next small step. Complete authorized work before reporting.
+- **Next step** — Give the next concrete action and who needs to take it, or state that nothing remains in scope. In manual learning mode close on the current action and wait. Complete only work delegated to you before reporting.
 
 ## Maintenance
 
