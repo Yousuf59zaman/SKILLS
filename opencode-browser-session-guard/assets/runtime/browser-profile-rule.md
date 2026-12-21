@@ -2,6 +2,8 @@
 
 This rule applies only inside OpenCode. Other agents have their own browser configuration.
 
+Keep the active OpenCode session's provider, model and variant for browser work. Respect manual selections. Never switch or restore models for browser calls, follow-ups or errors. Use guarded tools directly and keep the Browse extension disabled.
+
 ## Using the browser
 
 - Use the configured `playwright` or `chrome-devtools` MCP tools. They run through the local session guard.

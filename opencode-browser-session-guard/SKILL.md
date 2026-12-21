@@ -14,6 +14,18 @@ Keep OpenCode conversations on one persistent Chrome profile while separating br
 - This bundle supports Windows, Node 24+, and an existing OpenCode shared profile on port 9222. Its installer expects existing `playwright`, `chrome-devtools`, and `chrome_devtools` MCP entries and either the previous launcher or shared-profile settings. Inspect and adapt a different layout deliberately; do not create/copy an account profile automatically.
 - Preserve the current task's scope: an audit can stop after reporting findings; install/repair authorization covers the matching browser configuration changes. Syncing this skill to other agents shares knowledge, not their live browser configuration.
 
+## OpenCode v2 and the current session model
+
+Use the active session's provider, model and variant for live Muse Browser tasks. Respect manual model changes. Never pin a browser model or switch, restore or fall back to another model on a prompt, tool call, retry or error. Prefer direct guarded calls in the same session. If explicitly delegating, keep the caller's model or stay in the current session. Keep browser QA permission requirements in force.
+
+For an existing guarded OpenCode v2 installation, use the steps below after inspecting the current setup. The installer and integration fixtures later in this guide target v1. Do not run the v1 installer on v2. Pulling or syncing this skill does not edit live settings.
+
+1. Back up the affected files privately. Check the installed version and confirm support for the v2 `context.tool.hook` interface. Preserve local additions when merging.
+2. Use [the v2 plugin](assets/runtime/browser-session-guard.v2.js) as `plugins/browser-session-guard.js` in the OpenCode config directory. Keep a single active guard. Its only job is to attach the trusted session ID.
+3. In `opencode.jsonc`, remove `agents.browser.model` and any browser model override in the agent prompt or description. Keep the global defaults, other agents, tool permissions and guarded MCP commands intact. Keep the Browse extension disabled.
+4. Replace legacy browser model instructions in OpenCode's own `AGENTS.md` and `browser-profile-rule.md` with the current-session rule above. Preserve the existing shared profile, isolation and recovery instructions. Leave other clients' policies untouched.
+5. Run `node --test tests/current-model.test.mjs` from the prepared runtime for an offline check. Inspect only the browser entry from `opencode debug agents --standalone` for a missing model pin. Reload existing OpenCode processes after saving work. Never start browser QA without explicit session permission.
+
 ## Prepare a clean working copy
 
 Run the bundled helper from any directory:
@@ -32,7 +44,7 @@ node install.mjs --check
 
 `--check` validates the existing layout without modifying it. Resolve an unexpected profile, occupied port or config conflict from current evidence. Keep any live Chrome and OpenCode work intact.
 
-## Install or repair
+## Install or repair (v1 only)
 
 Read [the runtime contract](references/runtime-contract.md) before changing guard behavior. The entry points are `cdp-guard.mjs`, `mcp-session-server.mjs`, `browser-session-guard.js` and `browser-shared-chrome.ps1`.
 
