@@ -20,9 +20,31 @@ Use this guide with **Strict manual learning mode** in [project-workflow](../SKI
 - Point to the current path and insertion anchor, such as the exact function before or after the change. Link the file and line when known. For commands, specify the shell and working directory. For a UI, give the role, route, labels, fields, clicks and visible confirmation. If the location is unknown, show how to locate it first.
 - Draw the real flow of this one step using a small Mermaid diagram. Keep labels concrete. Show the input source, decision, error path when relevant, output and where that output goes. Plain text arrows are the fallback.
 - Provide a complete, minimal snippet for this action, with imports, indentation and prerequisites. Clearly separate existing code from what to add or replace. Keep placeholders out of executable examples when safe sample data works. Label necessary placeholders and explain how to fill them privately. Avoid unrelated rewrites and unexplained ellipses.
-- Walk through the snippet in execution order. Explain each new term, parameter, condition, call, state change, return value and error the learner needs to understand. Answer “where did this value come from?” at the point of use. Trace the same example across applicable layers. For a full feature walkthrough, follow the four stages in the main skill over successive replies. Start a targeted question at the relevant layer.
+- Walk through the snippet in execution order. Explain each new term, parameter, condition, call, state change, return value and error the learner needs to understand. Answer “where did this value come from?” at the point of use. Show both paths below for the same step in one reply. Start a targeted question at the relevant layer.
 - Give one check with a specific expected result. Mark simulated output and distinguish it from tests actually run. Explain one likely mistake and what it means. Before a risky command, explain what changes, what could be lost and how to back out. Keep destructive or live operations outside practice examples.
 - Close with **Next step** naming only the learner's current action and the minimal safe result to share. Pause. Never turn a prompt for one step into a full implementation, a list of future assignments or an automatic QA run.
+
+## One step, two practical walkthroughs
+
+Keep the original step number, goal, verified outcome, example, code, flowchart, checks and progress. Give the two walkthroughs distinct headings. Use one short numbered sequence per path. Show the screen first when it exists. For an API under construction, show the current boundary first and put the future testing guide beside the proposed code. Both paths explain the same action. The owner only needs to do the single action named at the end.
+
+### Frontend → backend → UI
+
+1. Identify the role, environment, page URL and preconditions. Show where to click, what to enter, what loads automatically and what the user should see. Guide the owner through Network → Fetch/XHR or the relevant channel. Name the request, headers to check without sharing values, payload, status and response fields.
+2. Follow the actual page and component into the event handler, state or form, client helper, session or tenant context, proxy and backend method. Distinguish the URL shown in Network from the server destination. Explain which calls happen only on the server.
+3. Bring the response back through the client, state update and rendered message. Show loading, success and a useful failure where they exist. If the API is ready but the button is missing, say so. Keep future UI examples visibly separate.
+
+### Swagger and Postman → backend
+
+1. **Swagger.** Give the configured docs URL and group, login or Authorize steps, operation, Try it out, field values, Execute and where to read the status and JSON. Verify any automatic login behavior from the project.
+2. **Postman.** Show the equivalent method and full URL, local variables, auth mode, required headers, path/query values, Body format, sample payload and Send. Give the user a choice of clients for a write. Use a mock or authorized test record for changes and payments. Never request a token, private log or unredacted screenshot.
+3. Explain what the server receives and which real file and function run next. Trace validation, identity, membership, permissions, controller, service, data access, serialization and errors in the order the project uses. Compare one expected response and failure with the frontend. Link shared code once. For a missing endpoint label examples as proposed and say why it will not appear in the current docs.
+
+### Connect code, database and result
+
+Use a small sequence diagram when a request crosses layers and a decision diagram when a branch is easier to see visually. Place a parameter table beside unfamiliar code. Keep the current step copy-ready. Show the database selector, schema, table and a narrow read-only query for the same authorized example. Explain how a row, an empty result or a mismatch relates to the API and UI. Never create data just to populate a walkthrough.
+
+For example, a test order `DEMO_42` can have a distinct internal ID. Show where each ID originates, which one each request uses and why a successful lookup alone cannot confirm payment. Keep actual test counts separate from illustrative outcomes. If the step is a local helper with no API, UI or database, say so briefly and teach the real input, function and output. Do not manufacture extra steps.
 
 ## Worked example for a coding step
 

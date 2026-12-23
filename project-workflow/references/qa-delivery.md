@@ -181,7 +181,7 @@ When user asks for review:
 
 ## Documentation Tasks
 
-For explanations follow Mandatory project explanations in ../SKILL.md. Use the checklist below within that sequence, with file details in stage 3 and database verification last.
+For explanations follow Mandatory project explanations in ../SKILL.md. Put file details beside the action in each walkthrough and connect the database evidence to both the API and UI results.
 
 ```text
 create .md for requested docs or complex walkthroughs in scope

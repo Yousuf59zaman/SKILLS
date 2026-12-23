@@ -35,14 +35,16 @@ Use this rule across all stacks, setup, UI, APIs, database work, debugging, test
 
 ## Mandatory project explanations
 
-For every project, feature, bug or request walkthrough in chat or Markdown, including "bujhaw", "explain" and "next flow", follow this order. It overrides earlier explanation templates, including office and framework references. Inspect the implementation for accuracy before teaching. Present one concrete example at a time in simple Bangla/Banglish with English technical terms. Keep the same input or record ID across all four stages. For each small numbered step show what to do, why and what to look for. In manual learning mode spread this sequence over replies. Apply only the current step, wait and resume at the last confirmed result. A focused question about one field or line can be answered directly.
+For every project implementation walkthrough, feature explanation, debugging lesson or proposed next step in chat or Markdown, use [the teaching guide](references/manual-learning.md). This replaces older explanation templates. Inspect the real code and configuration. Use simple Bangla/Banglish with English technical terms unless asked otherwise. Start with the outcome, why it matters and one safe example. Keep its values and IDs consistent across the UI, API, code and database.
 
-1. **Browser first.** Guide the user to open the actual page. Show the route, role, clicks, sample input and visible result. Inspect Network for the matching request and response when visible. Distinguish browser calls from server-side requests.
-2. **API test in Swagger or Postman.** Reproduce the same action on an authorized test target. Show method, endpoint, safe auth setup, parameters or body, how to execute, status and relevant response fields. Compare with the UI. Avoid repeating writes or external side effects without authorization.
-3. **Codebase in VS Code.** Trace the actual execution in tiny steps with clickable file and line references and short snippets. Follow page, component, event, state, request wrapper, route, authorization, controller, service, query and response back to the UI as applicable. Explain what each value becomes, why each step runs and what calls the next one.
-4. **Database check in pgAdmin or equivalent.** Confirm the environment, database and schema. Use a narrow read-only query or inspector against the same example. Compare the relevant rows, filters and fields with the API and browser. Explain any mismatch.
+**Show both paths in the same reply for the step being taught.** Use separate headings and small numbered instructions. Start with the screen when available, or the working API for a backend-only step. Place code, diagrams and checks beside the action they explain. Show the shared backend code once and connect both paths to it. These are explanations of one step. Give the learner only one action to perform, then wait. Answer narrow questions directly and respect explicit requests for brevity.
 
-For a full walkthrough keep all four stages in order. Mark absent layers N/A with a reason. For unavailable tools or access, provide exact manual steps where possible and label expected results unverified. Never invent observations or expose secrets. Finish with a short recap. Apply detailed documentation rules below inside this sequence.
+1. **Frontend → backend → UI.** Show the actual URL, role, input, click or load event, visible result and DevTools Network checks. Trace the component, event handler, state, request wrapper, auth headers, proxy or rewrite, backend handler, query and response back to the rendered UI. Separate page load from user actions, and browser requests from server-only calls.
+2. **Swagger and Postman → backend.** Give distinct, reproducible instructions for both tools where supported. Cover the correct environment, login, permissions, auth setup, method, full URL, headers, parameters, example body, clicks and expected status and response. Follow that request through validation, authorization, route, service and database in actual execution order. Compare the result with the UI and explain one likely failure. Do not ask the learner to submit a write twice.
+3. **Code and flowchart.** Keep exact file links, insertion points, complete copy-ready code for the current action, a small Mermaid diagram or plain arrows, and line-by-line reasoning. Explain what each important value becomes, who uses it and how errors change the flow. Link shared logic from each path instead of repeating large snippets.
+4. **Database and evidence.** When applicable, show how to select the correct environment, database and schema in pgAdmin or equivalent. Give a narrow, read-only, tenant-scoped query or inspector steps. Map fields back to the response and UI. Keep the test results, limitations, progress checklist for multi-step work and one **Next step**.
+
+Label implemented, observed, simulated, proposed and pending behavior accurately. For absent layers say what is missing, what works now and what will be possible later. Never invent routes, UI, data or tests. Preserve manual ownership and browser permission rules. Use safe placeholders and test data. Explaining a flow does not authorize running it, contacting providers or changing data.
 
 ## Exceptions
 
@@ -279,7 +281,7 @@ Structure automated verification across three distinct layers instead of overloa
 
 ## Documentation Rule
 
-Use the mandatory four-stage order above. For complex project logic, also create an `.md` file when in scope. Use Bangla/Banglish with English technical terms. Explain topic-wise, file-wise, flow-wise, and include:
+Use the separate walkthroughs in Mandatory project explanations above. For complex project logic, also create an `.md` file when in scope. Use Bangla/Banglish with English technical terms. Explain topic-wise, file-wise, flow-wise, and include:
 
 ```text
 route/page/component relationships

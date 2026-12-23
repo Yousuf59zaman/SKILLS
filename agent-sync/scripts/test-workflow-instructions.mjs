@@ -49,6 +49,13 @@ test('fresh checkout install creates five personalized blocks, then normal sync 
     assert.ok(body.includes(path.join(op.destPath, 'SKILL.md').replaceAll('\\', '/')));
     assert.ok(body.includes('omit both QA prompts'));
     assert.ok(body.includes('Omit the workflow status footer'));
+    assert.ok(body.includes('Frontend → backend → UI'));
+    assert.ok(body.includes('Swagger and Postman → backend'));
+    const guide = fs.readFileSync(path.join(op.destPath, 'references/manual-learning.md'), 'utf8');
+    for (const heading of ['Frontend → backend → UI', 'Swagger and Postman → backend']) {
+      assert.ok(guide.includes('### ' + heading));
+      assert.ok(fs.readFileSync(path.join(op.destPath, 'SKILL.md'), 'utf8').includes(heading));
+    }
     assert.ok(body.includes('**Next step**'));
     assert.ok(!body.includes('owner-context:start'));
     if (client === 'vscode') assert.ok(body.startsWith('---\napplyTo: "**"\n---\n'));

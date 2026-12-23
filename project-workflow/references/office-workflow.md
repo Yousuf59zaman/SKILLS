@@ -114,7 +114,7 @@ Use this reference for OrangeBD project tasks. Apply relevant rules and report t
 
 ## Documentation and explanation tasks
 
-Follow Mandatory project explanations in ../SKILL.md. Fit these details into the four stages.
+Follow Mandatory project explanations in ../SKILL.md. Keep frontend and direct Swagger/Postman walkthroughs separate, tracing both through the backend with the same example.
 
 When the user asks for a detailed Antigravity-style explanation or asks to explain the complex parts of any topic, feature, component, flow, API, chart, UI section, bug, or code area, create an `.md` file and explain in Bangla while keeping technical terms in English. Make it very easy to understand, topic-wise, and practical enough that the user can rebuild or debug the same thing later. Cover page by page, feature by feature, file by file, phase by phase, and step by step as relevant. Include:
 
@@ -129,7 +129,7 @@ When the user asks for a detailed Antigravity-style explanation or asks to expla
 - why each important pattern exists, what can break, and common mistakes to avoid;
 - how to rebuild, extend, or debug the same feature again from scratch.
 
-When the user asks to understand "kon request kon file theke kothay jay", "file by file each request flow", "request flow", "route/API flow", or similar, create or update a dedicated `.md` file. Within stage 3 only, adapt `docs/request-flow-file-by-file.md` when available. Include main files, request map tables, numbered flow sections for each route/API request, shared fetch/wrapper flow, middleware-vs-provider or framework timing, debug checklist, common mistakes, and a short final summary. Use Banglish/Bangla explanations with English technical terms.
+When the user asks to understand "kon request kon file theke kothay jay", "file by file each request flow", "request flow", "route/API flow", or similar, create or update a dedicated `.md` file when in scope. Adapt `docs/request-flow-file-by-file.md` when available and place each file beside the action it handles. Include main files, request map tables, numbered flow sections for each route/API request, shared fetch/wrapper flow, middleware-vs-provider or framework timing, debug checklist, common mistakes, and a short final summary. Use Banglish/Bangla explanations with English technical terms.
 
 For request-flow docs, accuracy of order is mandatory:
 
