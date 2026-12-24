@@ -16,56 +16,19 @@ Use this guide with **Strict manual learning mode** in [project-workflow](../SKI
 
 ## Goal first for every project reply
 
-Use simple Bangla/Banglish and English technical names unless the user chooses another language. Explain to a person who uses software comfortably and may be learning the code. Apply this in every project and follow-up, including delegated work, setup, fixes, planning and a proposed next step. Match the requested length and format. A quick question can use one sentence for the goal and a short everyday comparison. For a formal review start with the finding and its effect.
+Use simple Bangla/Banglish and English technical names unless the user chooses another language. Explain to a person who uses software comfortably and may be learning the code. Apply this in every project and follow-up, including delegated work, setup, fixes, planning and a proposed next step. Match the requested length and format. A quick question can use one sentence for the goal and one short example from the current feature. For a formal review start with the finding and its effect.
 
 1. **Step N.M-এর goal কী?** Use the actual step number or name the task. Start with one bold plain-language sentence about the result and why it matters. Use the correct tense for completed and proposed work.
-2. **একটা বাস্তব উদাহরণ দিয়ে বুঝি।** Use a familiar situation with an unsolved problem and an action that solves it. Map the people, objects and actions to the real software in a two-column table. In one sentence identify the exact action this step covers.
-3. **Software-এর perspective থেকে বুঝি।** Show concrete inputs, what changes and what comes out. Keep the same example and values across layers. Briefly connect the last completed step, this step and what remains. Never invent a step number or claim a future benefit already works.
+2. **আমাদের সিস্টেমে কীভাবে কাজ করে?** Use only examples from the current project. Pick one action or input from the feature under discussion. Trace what the system does with it and what the user or developer can verify. Never use everyday analogies, unrelated stories or tables mapping an analogy to software. Never reuse an example from another project.
+3. **এই ধাপে কী বদলাচ্ছে?** Use the same values across the code, diagram and applicable UI, API and database paths. For internal work show a function, setting or stored value. Use a small table only when it clarifies the software data. Label safe sample values and expected results. Ground the example in available evidence and flag unknowns. Connect the last completed step, this action and what remains. Never invent step numbers, screens or results.
 4. **Flowchart ও code।** Highlight the current action in a short Mermaid diagram. Show the relevant before and after, then teach the code in execution order, including the file and insertion point. For a GUI task use clicks and expected screens. Explain the applicable UI and Swagger paths below, skipping empty sections for missing layers.
-5. **কার কী লাভ হবে?** End the explanation with the benefit for the customer, operator or developer. Say what they can see now and what still needs integration. Keep one concrete **Next step**. When teaching a proposed next step after a delegated step, give it its own goal and compact example, reusing the same story.
+5. **কার কী লাভ হবে?** End the explanation with the benefit for the customer, operator or developer. Say what they can see now and what still needs integration. Keep one concrete **Next step**. When teaching a proposed next step after a delegated step, give it its own goal and compact example, following the same project example.
 
 **Brief test summary.** Keep running the required checks. Report them in one short line with material failures, skips or gaps. Omit test code, commands, logs, tables and test-by-test explanations unless the user asks for testing details or needs them to fix a failure. Preserve required QA reports and handoffs.
 
-### Example of a goal explanation
-
-Adapt the structure and choose a new everyday example for each task. This fictional shop example illustrates a proposed change.
-
-#### Step 2.1-এর goal কী?
-
-**রসিদে প্রতিটি খাতার দাম আর সংখ্যা থেকে মোট টাকা বের করব, যাতে দোকানিকে হাতে হিসাব করতে না হয়।**
-
-ধরো দোকানদার প্রতি খাতা ৫০ টাকা দরে ২টি খাতা বিক্রি করলেন। রসিদে দাম আর সংখ্যা লেখা আছে। এখন ক্রেতাকে কত দিতে হবে, সেটা লিখতে হবে।
-
-| বাস্তব উদাহরণ | সফটওয়্যারে কী হচ্ছে |
-| --- | --- |
-| প্রতিটি খাতার দাম | `unit_price` |
-| কয়টি খাতা কিনেছেন | `quantity` |
-| দোকানির গুণ করে মোট লেখা | `total` হিসাব করা |
-
-এই ধাপটি হলো রসিদের মোট টাকা বের করা। আগের ধাপে দাম ও সংখ্যা পেয়েছি। এবার ৫০ × ২ থেকে ১০০ টাকা পাব। রসিদে তা দেখানোর কাজ পরের ধাপে।
-
-```mermaid
-flowchart LR
-    A[দাম ৫০ টাকা ও সংখ্যা ২] --> B[গুণ করে মোট ১০০ টাকা]
-    B -.-> C[পরের ধাপে রসিদে দেখানো]
-    style B fill:#b45309,color:#fff
-```
-
-উদাহরণের `receipt.py` ফাইলে প্রথম দুই লাইন আগে থেকেই আছে। তৃতীয় লাইনটি প্রস্তাবিত।
-
-```python
-unit_price = 50
-quantity = 2
-total = unit_price * quantity
-```
-
-`unit_price` একটি খাতার দাম, আর `quantity` খাতার সংখ্যা। `*` দিয়ে গুণের ফল `total`-এ রাখা হয়। এতে দোকানি হিসাবটি পাবেন। এই ধাপে স্ক্রিন বা API response বদলাবে না।
-
-**Next step** — মোট টাকা বের করার লাইনটি যোগ করো।
-
 ## How to teach the current step
 
-- Use the goal and real-life example above. Connect this action to the last result in one sentence.
+- Start with the goal and one example from the current system. Connect this action to the last result in one sentence.
 - Point to the current path and insertion anchor, such as the exact function before or after the change. Link the file and line when known. For commands, specify the shell and working directory. For a UI, give the role, route, labels, fields, clicks and visible confirmation. If the location is unknown, show how to locate it first.
 - Draw the real flow of this one step using a small Mermaid diagram. Keep labels concrete. Show the input source, decision, error path when relevant, output and where that output goes. Plain text arrows are the fallback.
 - Provide a complete, minimal snippet for this action, with imports, indentation and prerequisites. Clearly separate existing code from what to add or replace. Keep placeholders out of executable examples when safe sample data works. Label necessary placeholders and explain how to fill them privately. Avoid unrelated rewrites and unexplained ellipses.
@@ -97,11 +60,15 @@ For example, a test order `DEMO_42` can have a distinct internal ID. Show where 
 
 ## Worked example for a coding step
 
-This short excerpt illustrates only the code walkthrough after the goal and example. Adapt the file, inputs and names to the project.
+This sample applies only to a checkout that stores amounts in paisa. Adapt the explanation to the current feature and its actual code. All values and file names below are illustrative.
 
-### পয়সা থেকে টাকার পরিমাণ দেখানোর উদাহরণ
+### Checkout-এর amount দেখানোর ধাপের goal কী?
 
-আগের ধাপে আমরা পূর্ণসংখ্যায় পয়সা পেয়েছি। এখন একটা ছোট function বানাব, যাতে ২৫০০০৫ পয়সাকে ঠিক দুই ঘর দশমিকসহ দেখানো যায়।
+**Checkout-এ জমা রাখা পয়সার পরিমাণকে টাকায় দেখানোর জন্য সঠিক দশমিকসহ text তৈরি করব।**
+
+ধরো আমাদের checkout-এর `amount_minor`-এ `250005` পয়সা আছে। এর মান ২৫০০ টাকা ৫ পয়সা। শুধু `2500.5` লিখলে সেটা ৫০ পয়সা বোঝাবে। তাই function-টি `"2500.05"` ফেরত দেবে।
+
+আগের ধাপে amount পেয়েছি। এই ধাপে শুধু text তৈরি করব। পরের ধাপে UI সেই text দেখালে customer সঠিক পরিমাণ দেখতে পাবেন। এখনই screen বা API response বদলাবে না।
 
 **কোথায় লিখবে** — উদাহরণের `payments.py` ফাইলে amount validation function-এর ঠিক নিচে এই function যোগ করো।
 
@@ -111,7 +78,9 @@ flowchart TD
     B -->|না| C[ValueError]
     B -->|হ্যাঁ| D[100 দিয়ে ভাগ]
     D --> E[2500 টাকা এবং 5 পয়সা]
-    E --> F[রসিদে দেখানোর জন্য 2500.05]
+    E --> F[Checkout text 2500.05]
+    style B fill:#b45309,color:#fff
+    style D fill:#b45309,color:#fff
 ```
 
 ```python
@@ -125,7 +94,7 @@ def format_amount(paisa: int) -> str:
 1. `paisa`-তে আগের ধাপের `250005` আসবে। `int` দিয়ে input আর `-> str` দিয়ে output-এর ধরন বোঝানো হয়েছে। এই annotation নিজে থেকে ভুল input আটকায় না।
 2. `if` পরীক্ষা করে input আসলেই পূর্ণসংখ্যা কি না এবং শূন্যের চেয়ে বড় কি না। যেকোনো শর্ত ভাঙলে `raise` ওই জায়গায় কাজ থামিয়ে কারণ জানায়। যেমন `0` দিলে `ValueError` হবে।
 3. `divmod(250005, 100)` ভাগফল আর ভাগশেষ একসঙ্গে দেয়। প্রতি টাকায় ১০০ পয়সা বলে `taka = 2500` আর `remainder = 5`।
-4. `f"..."` দিয়ে মানগুলো বসে। `:02d` সংখ্যাটাকে অন্তত দুই ঘরে দেখায়, তাই `5` হয় `05`। `return` রসিদ দেখানোর কোডে `"2500.05"` ফেরত দেয়।
+4. `f"..."` দিয়ে মানগুলো বসে। `:02d` সংখ্যাটাকে অন্তত দুই ঘরে দেখায়, তাই `5` হয় `05`। `return` এই function-এর caller-কে `"2500.05"` ফেরত দেয়।
 
 **নিজে যাচাই** — এই function একই ফাইলে থাকলে `print(format_amount(250005))` দিয়ে দেখো। প্রত্যাশিত ফল `2500.05`। `2500.5` দেখালে `:02d` অংশটা মিলিয়ে দেখো। এই ফলটি উদাহরণ।
 

@@ -55,11 +55,13 @@ test('fresh checkout install creates five personalized blocks, then normal sync 
     const workflow = fs.readFileSync(path.join(op.destPath, 'SKILL.md'), 'utf8');
     for (const doc of [body, workflow, guide]) {
       assert.ok(doc.includes('Step N.M-এর goal কী?'));
+      assert.ok(doc.includes('Use only examples from the current project'));
+      assert.ok(doc.includes('Never use everyday analogies'));
+      assert.doesNotMatch(doc, /real-life example|everyday comparison|একটা বাস্তব উদাহরণ|fictional shop/i);
       assert.ok(doc.includes('Omit Postman unless explicitly requested'));
       assert.ok(doc.includes('Brief test summary'));
       assert.doesNotMatch(doc, /Swagger (?:and|or) Postman|Swagger\/Postman/i);
     }
-    assert.ok(guide.includes('| বাস্তব উদাহরণ |'));
     assert.ok(guide.includes('style B fill:'));
     for (const heading of ['Frontend → backend → UI', 'Swagger → backend']) {
       assert.ok(guide.includes('### ' + heading));
