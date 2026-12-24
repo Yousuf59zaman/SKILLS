@@ -1,9 +1,15 @@
 ---
 name: agent-sync
-description: Unified agent-environment sync for Codex, Claude, Antigravity, VSCode, and OpenCode. Use when Yousuf asks to sync agents, make Codex/Claude/Antigravity/VSCode/OpenCode share the same skills, sync MCP servers across Codex/Antigravity/VSCode/OpenCode, sync CLI/PATH access across agents, combine MCP sync with skills/CLI sync, run "agent sync", copy whichever side has extra skills/MCPs/CLIs to the others, or publish the unified skill set to GitHub.
+description: Handle owner requests to pull SKILLS main and apply its portable agent setup. Unified agent-environment sync for Codex, Claude, Antigravity, VSCode, and OpenCode. Use when Yousuf asks to sync agents, make Codex/Claude/Antigravity/VSCode/OpenCode share the same skills, sync MCP servers across Codex/Antigravity/VSCode/OpenCode, sync CLI/PATH access across agents, combine MCP sync with skills/CLI sync, run "agent sync", copy whichever side has extra skills/MCPs/CLIs to the others, or publish the unified skill set to GitHub.
 ---
 
 # Agent Sync
+
+## Agent-assisted pulls of SKILLS main
+
+When the owner asks to pull SKILLS main on one of their Windows PCs, complete the [repository procedure](../AGENTS.md) in that task. Read `AGENTS.md` from the **freshly pulled Yousuf59zaman/SKILLS main checkout** even if Git reports no changes. Use that checkout as the working directory. Read the sync safety guide before Git mutations. Preserve local edits, verify the origin, review changes and fast-forward only. Preview `node ./agent-sync/scripts/agent-sync.mjs after-pull`, inspect the targets, repeat with `--apply`, then preview again and report remaining blockers. The owner does not need to repeat the apply request.
+
+Apply only the [portable personal Chrome setup](../tools/personal-chrome/README.md) to compatible local clients. Respect a narrower request such as fetch only or no install. An inspection, a push, a scheduled task or a terminal-only pull cannot trigger this procedure. Do not run a blanket sync, install hooks, launch a browser, auto-pair a profile or transfer private state. The older `personal-chrome` mode below only refreshes instructions on a configured machine.
 
 Use this umbrella skill for agent environment synchronization.
 
@@ -36,6 +42,10 @@ node skills/agent-sync/scripts/agent-sync.mjs tools --apply
 node skills/agent-sync/scripts/agent-sync.mjs mcp --apply
 node skills/agent-sync/scripts/agent-sync.mjs cli --apply
 ```
+
+## Personal Chrome instructions
+
+For the owner's explicit personal Chrome exception only, preview `node scripts/agent-sync.mjs personal-chrome`. Use the same command with `--apply` after reviewing the local targets. This is a targeted instruction update on machines with the existing Codex Muse launcher, local pairing and the compatible OpenClaw chat route where OpenClaw is installed. It keeps Codex's own execution policy private. It never copies profile data, credentials, an extension connection or machine-local binding. Do not enable OpenCode Browse globally, change the shared default, repurpose a cron, or change the current OpenCode model. Check runtime prerequisites and the paired extension locally on each PC. The instruction installer alone cannot install the browser runtime. Reload the affected clients after an update.
 
 ## Project workflow on another PC
 

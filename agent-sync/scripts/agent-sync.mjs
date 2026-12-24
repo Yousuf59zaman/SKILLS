@@ -21,7 +21,7 @@ const MCP_CLI_FLAGS = new Set(['--no-backup']);
 const MCP_CLI_VALUE = new Set(['--codex-config']);
 
 function usage(exitCode = 0) {
-  console.log(`Usage: node scripts/agent-sync.mjs [skills|tools|mcp|cli|all] [options]\n\nModes:\n  skills   Sync skills and workflow instructions across five agents.\n           Use skills --install-workflow for the workflow alone from this checkout.\n  tools    Check/install the top 20 developer MCP/CLI tools and safe Codex + VSCode + OpenCode MCP blocks.\n  mcp      Sync MCP server definitions across Codex, Antigravity, VSCode, and OpenCode.\n  cli      Sync CLI PATH access across Codex, Antigravity, and VSCode terminals.\n  all      Run skills sync, tools check, MCP sync, then CLI sync. Default mode.\n\nExamples:\n  node scripts/agent-sync.mjs all\n  node scripts/agent-sync.mjs all --apply --create-missing-roots\n  node scripts/agent-sync.mjs skills --apply --create-missing-roots\n  node scripts/agent-sync.mjs tools --apply\n  node scripts/agent-sync.mjs mcp --apply\n  node scripts/agent-sync.mjs cli --apply\n\nOptions are forwarded to the matching underlying script. In all mode, shared flags\n(--apply, --json) go to every script; skill-only flags go to skills; tools-only\nflags go to tools; MCP/CLI shared flags go to MCP + CLI; mode-specific flags go\nonly to their mode.`);
+  console.log(`Usage: node scripts/agent-sync.mjs [skills|tools|mcp|cli|personal-chrome|after-pull|all] [options]\n\nModes:\n  after-pull  Preview portable setup from the trusted SKILLS main checkout. Use --apply for compatible local targets.\n  personal-chrome  Review owner opt-in instructions, add --apply for installed targets only.\n  skills   Sync skills and workflow instructions across five agents.\n           Use skills --install-workflow for the workflow alone from this checkout.\n  tools    Check/install the top 20 developer MCP/CLI tools and safe Codex + VSCode + OpenCode MCP blocks.\n  mcp      Sync MCP server definitions across Codex, Antigravity, VSCode, and OpenCode.\n  cli      Sync CLI PATH access across Codex, Antigravity, and VSCode terminals.\n  all      Run skills sync, tools check, MCP sync, then CLI sync. Default mode.\n\nExamples:\n  node scripts/agent-sync.mjs all\n  node scripts/agent-sync.mjs all --apply --create-missing-roots\n  node scripts/agent-sync.mjs skills --apply --create-missing-roots\n  node scripts/agent-sync.mjs tools --apply\n  node scripts/agent-sync.mjs mcp --apply\n  node scripts/agent-sync.mjs cli --apply\n\nOptions are forwarded to the matching underlying script. In all mode, shared flags\n(--apply, --json) go to every script; skill-only flags go to skills; tools-only\nflags go to tools; MCP/CLI shared flags go to MCP + CLI; mode-specific flags go\nonly to their mode.`);
   process.exit(exitCode);
 }
 
@@ -64,6 +64,8 @@ function main() {
   if (argv.includes('--help') || argv.includes('-h')) usage(0);
   let mode = 'all';
   if (argv[0] && !argv[0].startsWith('-')) mode = argv.shift();
+  if (mode === 'after-pull') process.exit(run('after-pull', path.join(DIR, 'after-pull.mjs'), argv));
+  if (mode === 'personal-chrome') process.exit(run('personal-chrome', path.join(DIR, 'sync-personal-chrome.mjs'), argv));
   if (!['skills', 'tools', 'mcp', 'cli', 'all'].includes(mode)) throw new Error(`Unknown mode: ${mode}`);
 
   if (mode === 'skills') process.exit(run('skills', SCRIPTS.skills, argv));

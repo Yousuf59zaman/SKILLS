@@ -1,0 +1,1 @@
+For an owner-requested SKILLS main pull, re-read [AGENTS.md](../AGENTS.md) from the refreshed checkout and complete the preview, compatible local installation and verification in the same task. Respect narrower instructions. Skip installation in CI or for an inspection, push or unrelated repository.

@@ -1,0 +1,302 @@
+{
+  "Invoke-MuseTask.ps1": {
+    "base": "54ff12c2c6e0f8c906920a9d4fb63a2067e01fec3004db7c84ab7163ada863f7",
+    "result": "5df4f4e133567a3a04dbee41fb772c75ccc25baeee62b5f654e2f72455f89e5a",
+    "edits": [
+      [
+        6,
+        0,
+        "# -PersonalChrome is for an explicit owner request in this browser task only. Do not infer it from prompt text."
+      ],
+      [
+        17,
+        1,
+        "  [switch]$AutoApprove,",
+        "  [switch]$PersonalChrome"
+      ],
+      [
+        40,
+        1,
+        "  Invoke-MuseTaskMain -PromptFile $PromptFile -WorkingDirectory $WorkingDirectory -SessionId $SessionId -Files $files -AutoApprove:([bool]$AutoApprove) -PersonalChrome:$PersonalChrome"
+      ],
+      [
+        42,
+        1,
+        "  Invoke-MuseTaskMain -Prompt $Prompt -WorkingDirectory $WorkingDirectory -SessionId $SessionId -Files $files -AutoApprove:([bool]$AutoApprove) -PersonalChrome:$PersonalChrome"
+      ]
+    ],
+    "upgradable": [
+      "54ff12c2c6e0f8c906920a9d4fb63a2067e01fec3004db7c84ab7163ada863f7"
+    ],
+    "equivalent": [
+      "5df4f4e133567a3a04dbee41fb772c75ccc25baeee62b5f654e2f72455f89e5a"
+    ]
+  },
+  "MuseTaskCore.ps1": {
+    "base": "aaa7ba998b9f1b028d361672f90017ab6c79b565b3a9dc7446df992ff2a2b87a",
+    "result": "af3a433af5bc8fa3905e21e12759145db9a5434cabc38541b396f8fc619e7884",
+    "edits": [
+      [
+        2,
+        1,
+        "# Public surface stays fixed: primary opencode-go/muse-ember-1.1 with conditional fallback to"
+      ],
+      [
+        7,
+        1,
+        "$script:PinnedMuseModel = 'opencode-go/muse-ember-1.1'"
+      ],
+      [
+        244,
+        0,
+        "function Get-MusePersonalConfig {",
+        "  # Only a private OpenCode v2 server receives this overlay. No profile-wide settings change.",
+        "  $nodeExe = (Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source",
+        "  $bridge = Join-Path $PSScriptRoot 'PersonalChromeBrowse.mjs'",
+        "  if (!(Test-Path -LiteralPath $bridge -PathType Leaf)) { throw 'Personal Chrome bridge missing.' }",
+        "  $probe = & $nodeExe $bridge --check",
+        "  if ($LASTEXITCODE -ne 0 -or $probe -ne 'Personal Chrome pairing verified') {",
+        "    throw 'Personal Chrome unavailable. Check the paired OpenCode Browse extension in the paired personal profile. Do not switch browser.'",
+        "  }",
+        "  $config = @{}",
+        "  if (![string]::IsNullOrWhiteSpace($env:OPENCODE_CONFIG_CONTENT)) {",
+        "    try { $config = ConvertFrom-Json -InputObject $env:OPENCODE_CONFIG_CONTENT -AsHashtable -ErrorAction Stop }",
+        "    catch { throw 'Cannot merge the existing inline OpenCode configuration safely.' }",
+        "    if ($config -isnot [Collections.IDictionary]) { throw 'Expected an inline OpenCode config object.' }",
+        "  }",
+        "  if (!$config.Contains('mcp')) { $config['mcp'] = @{} }",
+        "  if (!$config.mcp.Contains('servers')) { $config.mcp['servers'] = @{} }",
+        "  $servers = $config.mcp.servers",
+        "  $servers['browse'] = @{",
+        "    type = 'local'; command = @($nodeExe, $bridge); disabled = $false; pool = $false",
+        "    environment = @{ OPENCODE_MUSE_WORKER = '1'; MUSE_PERSONAL_CHROME = '1' }",
+        "  }",
+        "  foreach ($key in 'playwright','chrome-devtools','chrome_devtools','node_repl') {",
+        "    # This installation also exposes Chrome through node_repl. Keep only Browse for browser control.",
+        "    # A disabled-only object is discarded by the installed v2 parser, so use a complete entry.",
+        "    $servers[$key] = @{ type = 'local'; command = @($nodeExe, '-e', 'process.exit(1)'); disabled = $true }",
+        "  }",
+        "  return ConvertTo-Json -InputObject $config -Depth 100 -Compress",
+        "}",
+        "",
+        ""
+      ],
+      [
+        254,
+        0,
+        "    [switch]$PersonalChrome,"
+      ],
+      [
+        256,
+        0,
+        "  if ($PersonalChrome) {",
+        "    $Message = @\"",
+        "The owner explicitly chose personal Chrome for this task only. This overrides the usual shared-browser transport for this run. Use only the browse MCP tools backed by the OpenCode Browse extension. The route is pre-bound to the verified local personal Chrome profile. Open a new background tab with browse.navigate or browse.tabs new and use only the returned task-owned tabs. Never use another profile, raw CDP, shell or desktop controls, other agents, or direct browser clients. If unavailable, denied, or ownership is unclear, report the blocker and stop. Do not repeat prior side effects. Preserve permissions and auth handoffs.",
+        "",
+        "$Message",
+        "\"@",
+        "  }",
+        ""
+      ],
+      [
+        257,
+        0,
+        "  if ($PersonalChrome) { $cliArgs += '--standalone' }"
+      ],
+      [
+        323,
+        1,
+        "    [bool]$AutoApprove = $false,",
+        "    [switch]$PersonalChrome"
+      ],
+      [
+        342,
+        0,
+        "  if ($PersonalChrome) {",
+        "    if ($majorVersion -ne 2) { throw 'Personal Chrome needs an isolated OpenCode v2 worker.' }",
+        "    $oldContent = [Environment]::GetEnvironmentVariable('OPENCODE_CONFIG_CONTENT','Process')",
+        "    $routeContent = Get-MusePersonalConfig",
+        "  }"
+      ],
+      [
+        347,
+        0,
+        "    if ($PersonalChrome) { $env:OPENCODE_CONFIG_CONTENT = $routeContent }"
+      ],
+      [
+        356,
+        1,
+        "      Invoke-MuseSingleAttempt -Exe $exe -MajorVersion $majorVersion -Model $script:PinnedMuseModel -Message $message -WorkDir $workDir -ExplicitSession $explicitSession -Files $Files -AutoApprove:$AutoApprove -PersonalChrome:$PersonalChrome -State $primaryState"
+      ],
+      [
+        384,
+        1,
+        "      Invoke-MuseSingleAttempt -Exe $exe -MajorVersion $majorVersion -Model $script:FallbackMuseModel -Message $fallbackMessage -WorkDir $workDir -ExplicitSession $fallbackSession -Files $fallbackFiles -AutoApprove:$AutoApprove -PersonalChrome:$PersonalChrome -State $fallbackState"
+      ],
+      [
+        390,
+        0,
+        "    if ($PersonalChrome) {",
+        "      if ($null -eq $oldContent) { Remove-Item 'env:OPENCODE_CONFIG_CONTENT' -ErrorAction SilentlyContinue }",
+        "      else { $env:OPENCODE_CONFIG_CONTENT = $oldContent }",
+        "    }"
+      ]
+    ],
+    "upgradable": [
+      "e1df2ddc9190bc0d80030c791ca9a6120f60454829d7d0facff2526b2d513e1a"
+    ],
+    "equivalent": [
+      "e8d7d399c3c092e9d79b32327cc7bad8b8077e2b95873c9093ec586b9daff507"
+    ]
+  },
+  "router": {
+    "base": "5b184b5d646ab15b54d0093c2abb90464a210b3b774622abb036cad5ec09b89a",
+    "result": "42e6bfdb80d50d37058468ef15dbf4758bb8ee0420eafbd8613e7dbf8d6e7cd4",
+    "edits": [
+      [
+        2,
+        0,
+        "import { ownerSelectedPersonal, personalWorkerInstructions, personalToolFactory, releasePersonal } from \"./personal-chrome.js\";"
+      ],
+      [
+        91,
+        1,
+        "function buildParallelWorkerPrompt(jobId, originalRequest, personalChrome = false) {"
+      ],
+      [
+        95,
+        1,
+        "    personalChrome ? personalWorkerInstructions : \"Use the native browser tool with profile openclaw2 unless the exact request explicitly asks for an isolated browser.\","
+      ],
+      [
+        351,
+        0,
+        "      const personalTickets = sharedState.personalTickets ??= new Map();"
+      ],
+      [
+        357,
+        1,
+        "          if (!active && now - state.createdAt > STATE_TTL_MS) {",
+        "            if (state.personalChrome) releasePersonal(state,personalTickets);",
+        "            statesByRun.delete(runId);",
+        "          }"
+      ],
+      [
+        387,
+        0,
+        "        if (state?.personalChrome) releasePersonal(state,personalTickets);"
+      ],
+      [
+        417,
+        1,
+        "        const initial = capturedState?.classification || classifyPrompt(prompt, manual"
+      ],
+      [
+        420,
+        0,
+        "        // Only the trusted initiating user turn or its immutable correlated worker can opt in.",
+        "        const direct = triggerName(ctx?.trigger || event?.trigger) === \"user\";",
+        "        const privateTurn = !/(?:^|:)(?:group|channel|cron|heartbeat)(?:[:]|$)/i.test(session)",
+        "          && ![\"group\",\"channel\"].includes(String(ctx?.chatType || event?.chatType || \"\").toLowerCase())",
+        "          && ctx?.senderIsOwner !== false && event?.senderIsOwner !== false;",
+        "        const personalChrome = capturedState?.personalChrome ?? Boolean(",
+        "          !manual && !completionAnnouncement && !initial.browserForbidden && !initial.memorySaveOnly &&",
+        "          !initial.forcedManual && !initial.metaOnly && !initial.media && USER_AGENTS.has(agentId) &&",
+        "          (workerJob ? workerJob.personalChrome && !workerJob.completedAt && workerJob.agentId === agentId",
+        "                     : direct && session && runId && privateTurn && ownerSelectedPersonal(prompt)));",
+        "        const classification = personalChrome ? { ...initial, browserAction:true } : initial;"
+      ],
+      [
+        460,
+        0,
+        "            personalChrome,"
+      ],
+      [
+        550,
+        0,
+        "        if (state.personalChrome) {",
+        "          return { appendSystemContext: personalWorkerInstructions };",
+        "        }",
+        ""
+      ],
+      [
+        599,
+        0,
+        "        if (toolName === \"personal_chrome\") {",
+        "          const call=event.toolCallId;",
+        "          const active=state?.personalChrome && !state.agentEnded && !state.personalStopped &&",
+        "            (state.trigger === \"parallel_worker\" || (state.trigger === \"auto\" && !config.parallelBrowserEnabled));",
+        "          if (!active || !call || !state.runId || state.runId!==runIdentity(event,ctx)",
+        "              || state.agentId!==agentFrom(event,ctx) || !state.session || state.session!==sessionIdentity(ctx)",
+        "              || ctx?.trigger===\"cron\" || personalTickets.has(call) || containsSensitiveMaterial(state.originalRequest)) {",
+        "            return {block:true,blockReason:\"No active private owner-approved personal Chrome action. Stop without substituting another browser.\"};",
+        "          }",
+        "          personalTickets.set(call,state);",
+        "          return undefined;",
+        "        }",
+        "        if (state?.personalChrome && (isNativeBrowserCall(toolName,event.params)",
+        "            || /^(?:codex_browser_delegate|exec|bash|command|process|web_fetch|web_search|sessions_send|sessions_spawn|subagents|node_repl|playwright.*|chrome.*|browse.*)$/.test(toolName))",
+        "            && !(toolName===\"sessions_spawn\" && state.trigger===\"auto\" && state.phase.startsWith(\"parallel_\"))) {",
+        "          return {block:true,blockReason:\"Personal Chrome only. No native browser, shell, additional worker or fallback allowed.\"};",
+        "        }"
+      ],
+      [
+        619,
+        1,
+        "            const workerPrompt = buildParallelWorkerPrompt(jobId, state.originalRequest, state.personalChrome);"
+      ],
+      [
+        624,
+        0,
+        "              personalChrome: state.personalChrome,"
+      ],
+      [
+        954,
+        0,
+        "      api.registerTool(personalToolFactory(personalTickets,USER_AGENTS), { names: [\"personal_chrome\"] });"
+      ],
+      [
+        1162,
+        1,
+        "        if (state.personalChrome || !config.enabled || state.phase === \"routing_only\") {"
+      ],
+      [
+        1277,
+        0,
+        "            for (const state of statesByRun.values()) if (state.personalChrome) releasePersonal(state,personalTickets);",
+        "            personalTickets.clear();"
+      ]
+    ]
+  },
+  "manifest": {
+    "base": "fc17cd0a432b85a91fb29a03e3a9d6cf98afa26fdda55431b56169f895977291",
+    "result": "2813e6f9de7c8cd0436eff3bc026371ef84b558326788616a5919f9bdc98729c",
+    "edits": [
+      [
+        10,
+        1,
+        "    \"tools\": [\"codex_browser_delegate\", \"personal_chrome\"],"
+      ]
+    ]
+  },
+  "enforcer": {
+    "base": "bc60bd882baacddceebcd9a8cc0f062c002ed16eea4f443e2a7a3074c9ba40c3",
+    "result": "94b170202f2c43848a239b35b0369c14cd20a5639dc7e3f9036d253e8e47146c",
+    "edits": [
+      [
+        79,
+        0,
+        "      \"These shared-profile rules apply to the native browser tool. Only a host-approved personal_chrome task uses the separately isolated OpenCode Browse extension instead. Never open a native tab for that task. Keep cron on its managed profile.\","
+      ]
+    ]
+  },
+  "bridge": {
+    "equivalent": [
+      "64131db3cf2e729611f02723edb667c903a34a0685ef8f77d01762c87b3cdd76"
+    ]
+  },
+  "prompt": {
+    "previous": "\"prompt\": \"Use the caller's current model without browser-specific model changes or fallback. Always use the guarded playwright or chrome-devtools MCP tools connected to the unified Muse Browser (127.0.0.1:9222). Open and operate only on your own session's tabs; never touch other conversations', OpenClaw's, or user manual tabs; never close/resize the shared Chrome or clear shared cookies.\"",
+    "next": "\"prompt\": \"Keep the session provider, model and variant. For ordinary browser actions use guarded playwright or chrome-devtools on the shared Muse Browser (127.0.0.1:9222). Only an explicit owner instruction for their personal Chrome activates the separate isolated Muse route in browser-profile-rule.md. Never change the caller model, enable Browse globally or switch profiles on failure. A worker already inside the personal route uses only the pre-bound OpenCode Browse tools directly. No nested workers. Open and operate only on your own session's tabs; never touch other conversations', OpenClaw's, or user manual tabs; never close/resize the shared Chrome or clear shared cookies.\""
+  }
+}
