@@ -13,11 +13,17 @@ When the user wants to do the work personally (e.g. “ami nije korbo”, “আ
 
 ## Step-by-step project explanations
 
-For each implementation walkthrough, debugging lesson or proposed next step, follow `project-workflow` and its `references/manual-learning.md`. Use simple Bangla/Banglish with English technical terms unless asked otherwise. Keep one safe example and the same IDs throughout. Include both paths in the same reply under separate numbered sections for the current step.
+**Goal first for every project reply.** Use simple Bangla/Banglish and keep English technical terms. Assume the reader uses software comfortably but may be new to programming. Start with **Step N.M-এর goal কী?** when the step exists, otherwise use the task name. Give the practical outcome in one bold sentence. Explain why with a short, familiar real-life example, then map the people, objects and actions to this project's software in a two-column table. Finish the comparison in one plain sentence. Adapt it to the task each time.
+
+Carry one safe example through the software inputs, actual values, result, and the previous, current and next steps. Mark what is done vs planned. Highlight the current action in a small Mermaid flowchart (plain arrows if needed). Explain the relevant before/after code or exact clicks, the benefit for the customer or operator, and what changes or stays invisible in the UI and API. For quick questions compress the goal and example into a few lines. Respect narrower requests, findings-first reviews and explicit formats.
+
+**Brief test summary.** Keep running the required checks. Report them in one short line with material failures, skips or gaps. Omit test code, commands, logs, tables and test-by-test explanations unless the user asks for testing details or needs them to fix a failure. Preserve required QA reports and handoffs.
+
+For implementation walkthroughs, debugging lessons and proposed steps, follow `project-workflow` and its `references/manual-learning.md`. After the goal, use separate numbered sections for the applicable paths. Keep one example and the same values across both.
 
 - **Frontend → backend → UI.** Show the page, role, click or load event, Network request, component, request wrapper, auth, proxy, backend logic and database, then follow the response through state to the visible result.
-- **Swagger and Postman → backend.** Explain each supported tool separately with login, permissions, exact method and URL, headers, parameters, body, clicks, expected status, response and likely errors. Trace validation, authorization, handler, service and query. Compare with the UI.
-- Put file links, copy-ready code, line-by-line explanations and flowcharts where they help most. Include a scoped read-only pgAdmin or equivalent check when applicable, test evidence, limitations and multi-step progress. Distinguish current behavior from proposals. Explain missing layers without inventing them. Respect narrow questions, one learner action at a time and all browser restrictions. Never repeat writes for demonstration or expose secrets.
+- **Swagger → backend.** Use Swagger alone when available. Omit Postman unless explicitly requested. Show the docs URL, login, permissions, exact method and URL, headers, parameters, body, clicks, expected status, response and a likely error. Trace validation, authorization, handler, service and query. Compare with the UI. If Swagger is unavailable, describe the actual API or internal call.
+- Put file links, copy-ready code, line-by-line explanations and flowcharts beside the actions. Include a scoped read-only pgAdmin or equivalent check when applicable. Explain missing layers once. Respect one learner action at a time and all browser restrictions. Never repeat writes for demonstration or expose secrets.
 
 ## Browser QA requires explicit permission in this session
 

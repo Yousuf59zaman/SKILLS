@@ -14,9 +14,58 @@ Use this guide with **Strict manual learning mode** in [project-workflow](../SKI
 | “Step 3 tumi kore dao, then next step bolo” | Implement only Step 3, verify within scope, report the affected files, actual checks and gaps. Separately teach Step 4 with its own code and flowchart. Wait for the user. |
 | “Ekhon theke baki kaj tumi koro” | Switch to execution for the explicitly delegated scope. Keep existing permissions and safeguards. |
 
+## Goal first for every project reply
+
+Use simple Bangla/Banglish and English technical names unless the user chooses another language. Explain to a person who uses software comfortably and may be learning the code. Apply this in every project and follow-up, including delegated work, setup, fixes, planning and a proposed next step. Match the requested length and format. A quick question can use one sentence for the goal and a short everyday comparison. For a formal review start with the finding and its effect.
+
+1. **Step N.M-এর goal কী?** Use the actual step number or name the task. Start with one bold plain-language sentence about the result and why it matters. Use the correct tense for completed and proposed work.
+2. **একটা বাস্তব উদাহরণ দিয়ে বুঝি।** Use a familiar situation with an unsolved problem and an action that solves it. Map the people, objects and actions to the real software in a two-column table. In one sentence identify the exact action this step covers.
+3. **Software-এর perspective থেকে বুঝি।** Show concrete inputs, what changes and what comes out. Keep the same example and values across layers. Briefly connect the last completed step, this step and what remains. Never invent a step number or claim a future benefit already works.
+4. **Flowchart ও code।** Highlight the current action in a short Mermaid diagram. Show the relevant before and after, then teach the code in execution order, including the file and insertion point. For a GUI task use clicks and expected screens. Explain the applicable UI and Swagger paths below, skipping empty sections for missing layers.
+5. **কার কী লাভ হবে?** End the explanation with the benefit for the customer, operator or developer. Say what they can see now and what still needs integration. Keep one concrete **Next step**. When teaching a proposed next step after a delegated step, give it its own goal and compact example, reusing the same story.
+
+**Brief test summary.** Keep running the required checks. Report them in one short line with material failures, skips or gaps. Omit test code, commands, logs, tables and test-by-test explanations unless the user asks for testing details or needs them to fix a failure. Preserve required QA reports and handoffs.
+
+### Example of a goal explanation
+
+Adapt the structure and choose a new everyday example for each task. This fictional shop example illustrates a proposed change.
+
+#### Step 2.1-এর goal কী?
+
+**রসিদে প্রতিটি খাতার দাম আর সংখ্যা থেকে মোট টাকা বের করব, যাতে দোকানিকে হাতে হিসাব করতে না হয়।**
+
+ধরো দোকানদার প্রতি খাতা ৫০ টাকা দরে ২টি খাতা বিক্রি করলেন। রসিদে দাম আর সংখ্যা লেখা আছে। এখন ক্রেতাকে কত দিতে হবে, সেটা লিখতে হবে।
+
+| বাস্তব উদাহরণ | সফটওয়্যারে কী হচ্ছে |
+| --- | --- |
+| প্রতিটি খাতার দাম | `unit_price` |
+| কয়টি খাতা কিনেছেন | `quantity` |
+| দোকানির গুণ করে মোট লেখা | `total` হিসাব করা |
+
+এই ধাপটি হলো রসিদের মোট টাকা বের করা। আগের ধাপে দাম ও সংখ্যা পেয়েছি। এবার ৫০ × ২ থেকে ১০০ টাকা পাব। রসিদে তা দেখানোর কাজ পরের ধাপে।
+
+```mermaid
+flowchart LR
+    A[দাম ৫০ টাকা ও সংখ্যা ২] --> B[গুণ করে মোট ১০০ টাকা]
+    B -.-> C[পরের ধাপে রসিদে দেখানো]
+    style B fill:#b45309,color:#fff
+```
+
+উদাহরণের `receipt.py` ফাইলে প্রথম দুই লাইন আগে থেকেই আছে। তৃতীয় লাইনটি প্রস্তাবিত।
+
+```python
+unit_price = 50
+quantity = 2
+total = unit_price * quantity
+```
+
+`unit_price` একটি খাতার দাম, আর `quantity` খাতার সংখ্যা। `*` দিয়ে গুণের ফল `total`-এ রাখা হয়। এতে দোকানি হিসাবটি পাবেন। এই ধাপে স্ক্রিন বা API response বদলাবে না।
+
+**Next step** — মোট টাকা বের করার লাইনটি যোগ করো।
+
 ## How to teach the current step
 
-- Start with **Step N.M — one outcome**. Connect it to the last result in one sentence. Explain what problem this solves before giving instructions.
+- Use the goal and real-life example above. Connect this action to the last result in one sentence.
 - Point to the current path and insertion anchor, such as the exact function before or after the change. Link the file and line when known. For commands, specify the shell and working directory. For a UI, give the role, route, labels, fields, clicks and visible confirmation. If the location is unknown, show how to locate it first.
 - Draw the real flow of this one step using a small Mermaid diagram. Keep labels concrete. Show the input source, decision, error path when relevant, output and where that output goes. Plain text arrows are the fallback.
 - Provide a complete, minimal snippet for this action, with imports, indentation and prerequisites. Clearly separate existing code from what to add or replace. Keep placeholders out of executable examples when safe sample data works. Label necessary placeholders and explain how to fill them privately. Avoid unrelated rewrites and unexplained ellipses.
@@ -26,7 +75,7 @@ Use this guide with **Strict manual learning mode** in [project-workflow](../SKI
 
 ## One step, two practical walkthroughs
 
-Keep the original step number, goal, verified outcome, example, code, flowchart, checks and progress. Give the two walkthroughs distinct headings. Use one short numbered sequence per path. Show the screen first when it exists. For an API under construction, show the current boundary first and put the future testing guide beside the proposed code. Both paths explain the same action. The owner only needs to do the single action named at the end.
+After the goal, use separate numbered headings for each applicable path. Carry the same example through them. Show the current boundary when an API is still under construction. Explain an absent layer once and skip its walkthrough. Give the owner one action only.
 
 ### Frontend → backend → UI
 
@@ -34,10 +83,10 @@ Keep the original step number, goal, verified outcome, example, code, flowchart,
 2. Follow the actual page and component into the event handler, state or form, client helper, session or tenant context, proxy and backend method. Distinguish the URL shown in Network from the server destination. Explain which calls happen only on the server.
 3. Bring the response back through the client, state update and rendered message. Show loading, success and a useful failure where they exist. If the API is ready but the button is missing, say so. Keep future UI examples visibly separate.
 
-### Swagger and Postman → backend
+### Swagger → backend
 
 1. **Swagger.** Give the configured docs URL and group, login or Authorize steps, operation, Try it out, field values, Execute and where to read the status and JSON. Verify any automatic login behavior from the project.
-2. **Postman.** Show the equivalent method and full URL, local variables, auth mode, required headers, path/query values, Body format, sample payload and Send. Give the user a choice of clients for a write. Use a mock or authorized test record for changes and payments. Never request a token, private log or unredacted screenshot.
+2. Use Swagger alone when available. Omit Postman unless explicitly requested. Include the method, full URL, auth scheme, headers, path/query parameters and body format. If Swagger is unavailable, describe the actual supported route or internal call. Never invent a second client path. Use a mock or authorized test record for writes and payments. Never repeat writes or request tokens, private logs or unredacted screenshots.
 3. Explain what the server receives and which real file and function run next. Trace validation, identity, membership, permissions, controller, service, data access, serialization and errors in the order the project uses. Compare one expected response and failure with the frontend. Link shared code once. For a missing endpoint label examples as proposed and say why it will not appear in the current docs.
 
 ### Connect code, database and result
@@ -48,9 +97,9 @@ For example, a test order `DEMO_42` can have a distinct internal ID. Show where 
 
 ## Worked example for a coding step
 
-The following is an illustrative Python exercise. Replace its sample location, values and names with the inspected project's equivalents.
+This short excerpt illustrates only the code walkthrough after the goal and example. Adapt the file, inputs and names to the project.
 
-### Step 2.1 — পয়সা থেকে টাকার পরিমাণ দেখানো
+### পয়সা থেকে টাকার পরিমাণ দেখানোর উদাহরণ
 
 আগের ধাপে আমরা পূর্ণসংখ্যায় পয়সা পেয়েছি। এখন একটা ছোট function বানাব, যাতে ২৫০০০৫ পয়সাকে ঠিক দুই ঘর দশমিকসহ দেখানো যায়।
 

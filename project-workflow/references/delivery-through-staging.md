@@ -10,7 +10,7 @@ Use this sequence for new projects. For existing projects inspect the current st
 - Confirm audience, objective, roles, acceptance criteria, scope, time, ownership and release target. Track work in the team's ClickUp, Jira, Excel or existing tracker. Record the starting revision, outstanding edits and rollback point.
 - Use supplied Figma designs with authorized MCP/CLI access. Otherwise document approved design exploration, original AI-assisted assets or OpenDesign. Check responsive layouts, accessibility and differences manually. Keep employer materials private unless cleared.
 - Inspect actual package manager, lockfile, runtime, workspaces, migrations and scripts. Use the pinned toolchain. Start isolated local services. Example for HeyHomeX only: `docker compose up -d --wait postgres` then `pnpm dev`. Verify Docker is running first.
-- Implement on the personal branch. Trace UI interaction through client request, endpoint, authorization, service, data layer and response. Use Swagger or Postman and read-only pgAdmin queries where applicable. Test success, invalid input, access denial, empty/loading/error states and regressions. Fix and repeat.
+- Implement on the personal branch. Trace UI interaction through client request, endpoint, authorization, service, data layer and response. Use Swagger when available and read-only pgAdmin queries where applicable. Test success, invalid input, access denial, empty/loading/error states and regressions. Fix and repeat. Summarize the result in one short line unless testing detail is requested.
 
 ## 2. Git and continuous integration
 

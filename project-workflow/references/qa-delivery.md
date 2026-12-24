@@ -203,7 +203,7 @@ Follow the Final Delivery Rule in ../SKILL.md for every project reply. Report ch
 
 For docs-only tasks, say no build was needed.
 
-For code tasks, mention exact command(s) run and result.
+For ordinary code tasks, summarize verification in one short line. Name material failures or gaps. Give test commands and test walkthroughs only on request or when needed to resolve a failure. Keep any requested QA report or handoff.
 
 ## Strict Do Not
 

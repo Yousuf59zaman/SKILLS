@@ -35,14 +35,20 @@ Use this rule across all stacks, setup, UI, APIs, database work, debugging, test
 
 ## Mandatory project explanations
 
-For every project implementation walkthrough, feature explanation, debugging lesson or proposed next step in chat or Markdown, use [the teaching guide](references/manual-learning.md). This replaces older explanation templates. Inspect the real code and configuration. Use simple Bangla/Banglish with English technical terms unless asked otherwise. Start with the outcome, why it matters and one safe example. Keep its values and IDs consistent across the UI, API, code and database.
+For every project reply use [the teaching guide](references/manual-learning.md) and inspect the relevant code or configuration. This replaces older explanation templates.
 
-**Show both paths in the same reply for the step being taught.** Use separate headings and small numbered instructions. Start with the screen when available, or the working API for a backend-only step. Place code, diagrams and checks beside the action they explain. Show the shared backend code once and connect both paths to it. These are explanations of one step. Give the learner only one action to perform, then wait. Answer narrow questions directly and respect explicit requests for brevity.
+**Goal first for every project reply.** Use simple Bangla/Banglish and keep English technical terms. Assume the reader uses software comfortably but may be new to programming. Start with **Step N.M-এর goal কী?** when the step exists, otherwise use the task name. Give the practical outcome in one bold sentence. Explain why with a short, familiar real-life example, then map the people, objects and actions to this project's software in a two-column table. Finish the comparison in one plain sentence. Adapt it to the task each time.
+
+Carry one safe example through the software inputs, actual values, result, and the previous, current and next steps. Mark what is done vs planned. Highlight the current action in a small Mermaid flowchart (plain arrows if needed). Explain the relevant before/after code or exact clicks, the benefit for the customer or operator, and what changes or stays invisible in the UI and API. For quick questions compress the goal and example into a few lines. Respect narrower requests, findings-first reviews and explicit formats.
+
+**Brief test summary.** Keep running the required checks. Report them in one short line with material failures, skips or gaps. Omit test code, commands, logs, tables and test-by-test explanations unless the user asks for testing details or needs them to fix a failure. Preserve required QA reports and handoffs.
+
+**For implementation walkthroughs, explain both applicable paths in the same reply.** After the goal, give a separate short numbered section for each available path. Put shared code next to the action it explains and refer back to it. If a layer is absent, say so once. Give the learner only one action and wait.
 
 1. **Frontend → backend → UI.** Show the actual URL, role, input, click or load event, visible result and DevTools Network checks. Trace the component, event handler, state, request wrapper, auth headers, proxy or rewrite, backend handler, query and response back to the rendered UI. Separate page load from user actions, and browser requests from server-only calls.
-2. **Swagger and Postman → backend.** Give distinct, reproducible instructions for both tools where supported. Cover the correct environment, login, permissions, auth setup, method, full URL, headers, parameters, example body, clicks and expected status and response. Follow that request through validation, authorization, route, service and database in actual execution order. Compare the result with the UI and explain one likely failure. Do not ask the learner to submit a write twice.
+2. **Swagger → backend.** Use Swagger alone when available. Omit Postman unless explicitly requested. Give the docs URL, group, login, permissions, auth setup, method, full URL, headers, parameters, example body, clicks and expected status and response. Trace validation, authorization, route, service and database in execution order. Compare with the UI and explain one likely failure. If Swagger is unavailable, describe the actual supported API or internal path. Never repeat a write for demonstration.
 3. **Code and flowchart.** Keep exact file links, insertion points, complete copy-ready code for the current action, a small Mermaid diagram or plain arrows, and line-by-line reasoning. Explain what each important value becomes, who uses it and how errors change the flow. Link shared logic from each path instead of repeating large snippets.
-4. **Database and evidence.** When applicable, show how to select the correct environment, database and schema in pgAdmin or equivalent. Give a narrow, read-only, tenant-scoped query or inspector steps. Map fields back to the response and UI. Keep the test results, limitations, progress checklist for multi-step work and one **Next step**.
+4. **Database and evidence.** When applicable, show the correct environment, database and schema in pgAdmin or equivalent. Give a narrow read-only, tenant-scoped query or inspector steps. Map fields back to the response and UI. Keep limitations visible and progress concise. Close with one **Next step**.
 
 Label implemented, observed, simulated, proposed and pending behavior accurately. For absent layers say what is missing, what works now and what will be possible later. Never invent routes, UI, data or tests. Preserve manual ownership and browser permission rules. Use safe placeholders and test data. Explaining a flow does not authorize running it, contacting providers or changing data.
 
@@ -301,7 +307,7 @@ For API route/request flow documentation, follow the OrangeBD Workflow request-f
 
 Apply this to every software project reply, including short follow-ups, explanations, reviews, and blocked or partial work. For changes identify affected files and results. For reviews lead with findings and file/line references, then assumptions and summary. Include OrangeBD-specific checks only where applicable.
 
-Apply the workflow silently. Omit the workflow status footer. Mention relevant results, checks and limitations naturally in the answer. Distinguish advice from execution. Never infer a pass from skipped checks.
+Apply the workflow silently. Omit the workflow status footer. Follow the goal-first explanation and brief test summary above. Distinguish advice from execution. Never infer a pass from skipped checks.
 
 Close with one line in the user's language before any required browser QA prompts. Keep it outside code and client deliverables. Honor an explicitly requested exact format.
 

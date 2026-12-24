@@ -114,7 +114,7 @@ Use this reference for OrangeBD project tasks. Apply relevant rules and report t
 
 ## Documentation and explanation tasks
 
-Follow Mandatory project explanations in ../SKILL.md. Keep frontend and direct Swagger/Postman walkthroughs separate, tracing both through the backend with the same example.
+Follow Mandatory project explanations in ../SKILL.md. Open with the plain goal and real-life example. Use separate frontend and Swagger walkthroughs where applicable, tracing the same example through the backend. Use Swagger alone for the direct API path unless the user requests a different client. Keep test results to one short line.
 
 When the user asks for a detailed Antigravity-style explanation or asks to explain the complex parts of any topic, feature, component, flow, API, chart, UI section, bug, or code area, create an `.md` file and explain in Bangla while keeping technical terms in English. Make it very easy to understand, topic-wise, and practical enough that the user can rebuild or debug the same thing later. Cover page by page, feature by feature, file by file, phase by phase, and step by step as relevant. Include:
 

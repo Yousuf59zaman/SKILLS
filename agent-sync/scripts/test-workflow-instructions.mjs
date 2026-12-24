@@ -50,11 +50,20 @@ test('fresh checkout install creates five personalized blocks, then normal sync 
     assert.ok(body.includes('omit both QA prompts'));
     assert.ok(body.includes('Omit the workflow status footer'));
     assert.ok(body.includes('Frontend → backend → UI'));
-    assert.ok(body.includes('Swagger and Postman → backend'));
+    assert.ok(body.includes('Swagger → backend'));
     const guide = fs.readFileSync(path.join(op.destPath, 'references/manual-learning.md'), 'utf8');
-    for (const heading of ['Frontend → backend → UI', 'Swagger and Postman → backend']) {
+    const workflow = fs.readFileSync(path.join(op.destPath, 'SKILL.md'), 'utf8');
+    for (const doc of [body, workflow, guide]) {
+      assert.ok(doc.includes('Step N.M-এর goal কী?'));
+      assert.ok(doc.includes('Omit Postman unless explicitly requested'));
+      assert.ok(doc.includes('Brief test summary'));
+      assert.doesNotMatch(doc, /Swagger (?:and|or) Postman|Swagger\/Postman/i);
+    }
+    assert.ok(guide.includes('| বাস্তব উদাহরণ |'));
+    assert.ok(guide.includes('style B fill:'));
+    for (const heading of ['Frontend → backend → UI', 'Swagger → backend']) {
       assert.ok(guide.includes('### ' + heading));
-      assert.ok(fs.readFileSync(path.join(op.destPath, 'SKILL.md'), 'utf8').includes(heading));
+      assert.ok(workflow.includes(heading));
     }
     assert.ok(body.includes('**Next step**'));
     assert.ok(!body.includes('owner-context:start'));
