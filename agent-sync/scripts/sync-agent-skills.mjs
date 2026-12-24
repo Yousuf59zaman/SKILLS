@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { syncWorkflowInstructions } from './sync-workflow-instructions.mjs';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import {isSkillsMain,prepareOtherPc,checkOtherPc} from './other-pc.mjs';
 import { assertSafeSkillApply, assertSafeGitHooks, isCodexOnlySkillId, isCodexOnlyCanonicalRoot, CODEX_ONLY_SKILL_IDS } from './sync-safety.mjs';
 
 const HOME = os.homedir();
@@ -984,10 +985,15 @@ function syncGithubFromSource(opts) {
   }
 
   const msg = `Sync agent skills union ${new Date().toISOString().slice(0, 10)}`;
+  const portableMain = isSkillsMain(worktree, opts.githubRepo);
+  if (portableMain && !opts.githubDirectPush) throw Error('Publishing SKILLS main requires an authorized direct push.');
+  if (portableMain) prepareOtherPc(worktree);
   git(worktree, ['commit', '-m', msg]);
+  if (portableMain) checkOtherPc(worktree,true);
 
   try {
-    if (opts.githubDirectPush) git(worktree, ['push']);
+    if (portableMain) git(worktree, ['push','origin','HEAD:refs/heads/main']);
+    else if (opts.githubDirectPush) git(worktree, ['push']);
     else git(worktree, ['push', '-u', 'origin', branchInfo.branch]);
   } catch (pushError) {
     // A remote race can happen if another machine pushed after our pull. Keep the worktree safe
@@ -995,6 +1001,11 @@ function syncGithubFromSource(opts) {
     throw new Error(`GitHub push failed after local merge; rerun the skill so it can pull the new remote first. ${pushError.message}`);
   }
 
+  if (portableMain) {
+    const published = git(worktree, ['ls-remote', 'origin', 'refs/heads/main']).stdout.split(/\s+/)[0];
+    if (published !== git(worktree, ['rev-parse', 'HEAD']).stdout.trim())
+      throw Error('Cannot verify the published SKILLS main handoff. Inspect the remote before another push.');
+  }
   const sha = git(worktree, ['rev-parse', '--short', 'HEAD']).stdout;
   const finalStatus = git(worktree, ['status', '--porcelain']).stdout;
   return {

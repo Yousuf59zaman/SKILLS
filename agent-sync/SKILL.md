@@ -1,15 +1,21 @@
 ---
 name: agent-sync
-description: Handle owner requests to pull SKILLS main and apply its portable agent setup. Unified agent-environment sync for Codex, Claude, Antigravity, VSCode, and OpenCode. Use when Yousuf asks to sync agents, make Codex/Claude/Antigravity/VSCode/OpenCode share the same skills, sync MCP servers across Codex/Antigravity/VSCode/OpenCode, sync CLI/PATH access across agents, combine MCP sync with skills/CLI sync, run "agent sync", copy whichever side has extra skills/MCPs/CLIs to the others, or publish the unified skill set to GitHub.
+description: For any agent pushing SKILLS main, include the other-PC apply instructions. Handle agent-assisted pulls and portable setup. Unified agent-environment sync for Codex, Claude, Antigravity, VSCode, and OpenCode. Use when Yousuf asks to sync agents, make Codex/Claude/Antigravity/VSCode/OpenCode share the same skills, sync MCP servers across Codex/Antigravity/VSCode/OpenCode, sync CLI/PATH access across agents, combine MCP sync with skills/CLI sync, run "agent sync", copy whichever side has extra skills/MCPs/CLIs to the others, or publish the unified skill set to GitHub.
 ---
 
 # Agent Sync
+
+## Every agent publishing to SKILLS main
+
+For every owner-authorized SKILLS main push, include a matching `OTHER-PC.md` in the same revision. Cover every changed skill, tool, rule, config or document. Follow [the publishing and receiving procedure](references/other-pc.md) in the refreshed official checkout. Stage the payload, run `node ./agent-sync/scripts/other-pc.mjs prepare`, review or complete the note, run `check`, commit together and run `check-head` before pushing. Verify the remote note. Preserve local-only setup and secrets. This standing rule never authorizes a push.
+
+For an owner-requested pull, read the refreshed `AGENTS.md` and `OTHER-PC.md`. Apply and verify all relevant compatible updates in the same task. Reconcile missed revisions and genuine local exceptions. A narrower owner instruction takes priority. No separate apply reminder is needed.
 
 ## Agent-assisted pulls of SKILLS main
 
 When the owner asks to pull SKILLS main on one of their Windows PCs, complete the [repository procedure](../AGENTS.md) in that task. Read `AGENTS.md` from the **freshly pulled Yousuf59zaman/SKILLS main checkout** even if Git reports no changes. Use that checkout as the working directory. Read the sync safety guide before Git mutations. Preserve local edits, verify the origin, review changes and fast-forward only. Preview `node ./agent-sync/scripts/agent-sync.mjs after-pull`, inspect the targets, repeat with `--apply`, then preview again and report remaining blockers. The owner does not need to repeat the apply request.
 
-Apply only the [portable personal Chrome setup](../tools/personal-chrome/README.md) to compatible local clients. Respect a narrower request such as fetch only or no install. An inspection, a push, a scheduled task or a terminal-only pull cannot trigger this procedure. Do not run a blanket sync, install hooks, launch a browser, auto-pair a profile or transfer private state. The older `personal-chrome` mode below only refreshes instructions on a configured machine.
+Use the [portable personal Chrome setup](../tools/personal-chrome/README.md) for that part only. The after-pull command covers managed reminders and this browser setup. Follow the handoff for each other skill and tool. Respect a narrower request such as fetch only or no install. An inspection, a push, a scheduled task or a terminal-only pull cannot trigger this procedure. Do not run a blanket sync, install hooks, launch a browser, auto-pair a profile or transfer private state. The older `personal-chrome` mode below only refreshes instructions on a configured machine.
 
 Use this umbrella skill for agent environment synchronization.
 

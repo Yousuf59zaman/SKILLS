@@ -57,9 +57,14 @@ function reviewed(original, target, meta = {}) {
   fail('custom local version preserved');
 }
 
-const reminder = [
+export const previousReminder = [
   '<!-- skills-pull-reminder:start -->',
   'When the owner asks an agent to pull Yousuf59zaman/SKILLS main, re-read AGENTS.md in that refreshed checkout, even when already current. Review, preview, apply compatible portable setup and verify in the same task. Respect narrower requests. Never run this on a push, fetch-only request, unattended task or other repository.',
+  '<!-- skills-pull-reminder:end -->'
+].join('\n');
+const reminder = [
+  '<!-- skills-pull-reminder:start -->',
+  'Every owner-authorized push to Yousuf59zaman/SKILLS main must include matching OTHER-PC.md instructions for all changes. Follow the publishing procedure in the checkout AGENTS.md. On an owner-requested pull, re-read AGENTS.md and OTHER-PC.md even if current. Apply and verify compatible updates in the same task. Respect narrower instructions. Never install on a push, fetch-only request, unattended task or another repository.',
   '<!-- skills-pull-reminder:end -->'
 ].join('\n');
 
@@ -72,8 +77,10 @@ function instructions(src, key) {
   if (initial.includes('<!-- owner-personal-chrome:') && result !== initial)
     fail('custom managed browser rule needs review');
   if (result.includes('<!-- skills-pull-reminder:')) {
-    if (normalize(result).split(reminder).length !== 2 ||
-        result.split('<!-- skills-pull-reminder:').length !== 3) fail('custom pull reminder needs review');
+    const old = previousReminder.replaceAll('\n',eol(result));
+    if (result.split('<!-- skills-pull-reminder:').length !== 3) fail('duplicate pull reminder needs review');
+    if (result.includes(old)) return result.replace(old,reminder.replaceAll('\n',eol(result)));
+    if (!result.includes(reminder.replaceAll('\n',eol(result)))) fail('custom pull reminder needs review');
     return result;
   }
   const nl = eol(result);

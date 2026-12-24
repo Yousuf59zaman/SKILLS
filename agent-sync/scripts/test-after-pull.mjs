@@ -6,7 +6,7 @@ import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {planSetup,applyPlan,patch} from './after-pull.mjs';
+import {planSetup,applyPlan,patch,previousReminder} from './after-pull.mjs';
 
 const root = fileURLToPath(new URL('../../',import.meta.url));
 const meta = JSON.parse(fs.readFileSync(path.join(root,'tools/personal-chrome/updates.json'),'utf8'));
@@ -136,4 +136,17 @@ test('an empty home and unsupported flags cannot install anything',t=>{
   const {plan}=fixture(t);
   assert.deepEqual(pending(plan()),[]);
   assert.throws(()=>execFileSync(process.execPath,[path.join(root,'agent-sync/scripts/agent-sync.mjs'),'after-pull','--all'],{stdio:'pipe'}), /Command failed/);
+});
+
+test('upgrade only the known pull reminder to cover every push and preserve custom reminders',t=>{
+  const {put,get,plan}=fixture(t);
+  put('.claude/CLAUDE.md',previousReminder.replaceAll('\n','\r\n')+'\r\nKeep local text');
+  put('.gemini/GEMINI.md',previousReminder.replace('agent to pull','agent to inspect'));
+  const first=plan();
+  assert.equal(action(first,'gemini'),'blocked');
+  applyPlan(first);
+  assert.match(get('.claude/CLAUDE.md'),/Every owner-authorized push[\s\S]*OTHER-PC\.md/);
+  assert.match(get('.claude/CLAUDE.md'),/Keep local text/);
+  assert.match(get('.gemini/GEMINI.md'),/agent to inspect/);
+  assert.deepEqual(pending(plan()),[]);
 });
