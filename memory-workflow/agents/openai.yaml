@@ -1,0 +1,4 @@
+interface:
+  display_name: "Memory Workflow"
+  short_description: "Sync Messenger first, then find related memories"
+  default_prompt: "Use $memory-workflow to sync my selected Messenger group since the last update, then check related memories."

@@ -1,12 +1,12 @@
 # Apply this SKILLS update on another PC
 
-<!-- skills-payload a7e775b3ff38e4629574db9d9fcb7dadc56fbb1bce7ad5dcdadf7cb5057478fe -->
+<!-- skills-payload f6d50fda0cd667a8dba90a686ff60cd0dd8059373ded29360127741a13820167 -->
 
 After an owner-requested agent pull, read [AGENTS.md](AGENTS.md) and the [apply procedure](agent-sync/references/other-pc.md). Use the freshly pulled revision and respect any narrower request.
 
 ## What to apply
 
-- Update only these skills in eligible installed clients using the scoped backup and comparison procedure. `linked-memory-search`.
+- Update only these skills in eligible installed clients using the scoped backup and comparison procedure. `memory-workflow`.
 
 ## Verify and recover
 
@@ -14,7 +14,7 @@ Compare each installed target with the reviewed source and repeat the preview. R
 
 ## Additional steps
 
-1. On an owner-requested Windows PC setup after pulling, inspect the five files under `linked-memory-search`. Follow the scoped receiving procedure for installed Codex, Claude Code, Antigravity, VS Code and OpenCode. Include the existing Gemini CLI config skills directory and the active OpenClaw workspace skills directory when present. Resolve actual roots on that PC. Copy only this folder into eligible roots. Skip identical copies, preserve customized versions and report conflicts. The generic after-pull reminder installer does not distribute this folder.
-2. Verify each destination's five relative filenames and hashes against this checkout. Repeat the preview and expect no pending compatible changes. With Node.js 24 and built-in SQLite FTS5, run `node ./linked-memory-search/scripts/verify.mjs` from the checkout and from an installed skills root. Expect all six synthetic tests to pass. Where OpenClaw exists, run `openclaw skills info linked-memory-search --json` and check eligibility. Report missing prerequisites and any client that requires a new session.
-3. Keep the current Unified Memory MCP as the preferred route. The bundled offline fallback works with that PC's own authorized records. Use `SKILL.md` to resolve the local OpenClaw and CODEXENCE roots during private recall. Fixture tests are sufficient for the pull. Never transfer notes, databases, graphs, caches, environment files or machine-specific paths. No server patch, login, new service, hook or restart is needed.
-4. For rollback, restore only a previously backed-up skill copy after checking for further edits. For a new installation, move only the unchanged new skill outside the active skills root. Leave local data and the native MCP untouched. For a machine that skipped earlier revisions, review those handoffs as well.
+1. On an owner-requested agent pull, apply the parent to each compatible installed skills root for Codex, Claude Code, Antigravity, VS Code and OpenCode. Include the existing Gemini CLI config skills root and the active OpenClaw workspace skills root when present. Use the receiving procedure for preview, backup, copy and verification. Preserve the existing `memory` alias and all local customizations.
+2. Each target needs the sibling folders `messenger-memory-sync` and `linked-memory-search`. Check for their SKILL.md files and bundled resources before copying the parent. If a prerequisite is missing, follow its earlier approved handoff from this repository using the reviewed current files. If unavailable or conflicting, report that target as pending and continue with the others. The generic after-pull helper alone does not install these skills.
+3. Copy only `memory-workflow/SKILL.md` and `memory-workflow/agents/openai.yaml` for the parent. Compare hashes with this checkout. Verify that its first relative skill link resolves to Messenger sync and the second to linked search. Confirm that the names in both child files match. Repeat the preview and expect no remaining compatible changes. Where OpenClaw is installed, check `openclaw skills info memory-workflow --json` for eligibility. A fresh client session may be needed for discovery.
+4. Installation and checks are offline. Do not open Messenger, extract messages, run the workflow, merge drafts, transfer records or change credentials. When explicitly invoked later, drafts yield suggested connections. Live merges still require explicit authorization. To roll back, restore only the unchanged parent's backup or move a newly installed, unmodified parent outside the skills root. Leave both children intact.
