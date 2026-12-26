@@ -1,14 +1,12 @@
 # Apply this SKILLS update on another PC
 
-<!-- skills-payload e0fe55aad0cb016f60991d43b3b4d01496b228815bd88f69f425b47a8a28f6c2 -->
+<!-- skills-payload 0ecb8c05de689978228897fd3a23ecfd8c2455a330cb177b8f0b0cdca1a4edf4 -->
 
 After an owner-requested agent pull, read [AGENTS.md](AGENTS.md) and the [apply procedure](agent-sync/references/other-pc.md). Use the freshly pulled revision and respect any narrower request.
 
 ## What to apply
 
-- Update only these skills in eligible installed clients using the scoped backup and comparison procedure. `agent-sync`.
-- Refresh the standard Agent Sync copies first. Keep customized clients intact and use the reviewed checkout for publishing and installation. Update the managed pull and push reminder through the after-pull preview, apply and verification sequence.
-- Repository instructions and metadata take effect from the refreshed checkout. Keep local personal instructions intact.
+- Update only these skills in eligible installed clients using the scoped backup and comparison procedure. `messenger-memory-sync`, `upwork-application-pipeline`.
 
 ## Verify and recover
 
@@ -16,6 +14,5 @@ Compare each installed target with the reviewed source and repeat the preview. R
 
 ## Additional steps
 
-For this release, first refresh the matching Agent Sync instructions and scripts from the checkout, including `scripts/other-pc.mjs` beside `scripts/sync-agent-skills.mjs`. On a PC with a distinct OpenClaw skill, keep its local client list and use the OpenClaw procedure in [the guide](agent-sync/references/other-pc.md). Never replace a customized skill with a blanket copy. No browser, login or provider changes are required for this rule.
-
-Run `node --test agent-sync/scripts/test-other-pc.mjs agent-sync/scripts/test-after-pull.mjs` in the checkout. For the managed client reminders, follow the preview, compatible apply and recheck steps in [AGENTS.md](AGENTS.md). Verify each updated reminder mentions both push and pull. Report a genuine local prerequisite separately. A browser pairing issue does not block installation of the publishing rule.
+- For `messenger-memory-sync`, also copy the portable skill folder to `%USERPROFILE%\.gemini\config\skills\messenger-memory-sync` (when Antigravity CLI config exists) and `%USERPROFILE%\.openclaw\workspace\skills\messenger-memory-sync` (when OpenClaw workspace exists). Run `node --check` on all four `.mjs` files under `messenger-memory-sync/scripts/` and run `openclaw skills list` when OpenClaw is installed. Runtime prerequisites remain local to each PC (`muse-browse-ext.mjs`, `uvx`/`yt-dlp`, `ffmpeg`, and OpenClaw memory workspace); do not copy browser sessions, cookies, or private memory files between machines.
+- For `upwork-application-pipeline`, verify the updated Upwork-Safe CV asset hash with `python upwork-application-pipeline/scripts/verify_canonical_upwork_safe_cv.py` (expected SHA-256 `440F06CD0B845E7ED24290A251378823AAC12975B71E336D728759B9C72017B1`). No browser, login, or provider changes are required.

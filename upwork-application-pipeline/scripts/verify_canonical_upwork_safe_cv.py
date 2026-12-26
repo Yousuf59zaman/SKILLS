@@ -13,7 +13,22 @@ from urllib.parse import urlparse
 from pypdf import PdfReader
 
 
-ALLOWED_LINK_HOSTS = {"github.com", "www.github.com", "leetcode.com", "www.leetcode.com"}
+ALLOWED_LINK_HOSTS = {
+    "github.com",
+    "www.github.com",
+    "leetcode.com",
+    "www.leetcode.com",
+    "heyhomex.orangebd.com",
+    "leaps.ph",
+    "dev.accessimate.com",
+    "dev-cpis.orangebd.com",
+    "bdjobs.com",
+    "www.bdjobs.com",
+    "heyhomex-staging-web.vercel.app",
+    "accessimate-admin-panel-nextjs.vercel.app",
+    "talentscope-recruiter-platform.vercel.app",
+    "leaps-nuxt-dashboard.vercel.app",
+}
 UNSAFE_TEXT_PATTERNS = {
     "email": re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b"),
     "linkedin": re.compile(r"(?i)linkedin(?:\.com)?"),
