@@ -1,0 +1,4 @@
+interface:
+  display_name: "Linked Memory Search"
+  short_description: "Find and verify connections across private local notes"
+  default_prompt: "Use $linked-memory-search to find current evidence and verified links across my private OpenClaw and CODEXENCE records."

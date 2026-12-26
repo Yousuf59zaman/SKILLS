@@ -1,12 +1,12 @@
 # Apply this SKILLS update on another PC
 
-<!-- skills-payload 0ecb8c05de689978228897fd3a23ecfd8c2455a330cb177b8f0b0cdca1a4edf4 -->
+<!-- skills-payload a7e775b3ff38e4629574db9d9fcb7dadc56fbb1bce7ad5dcdadf7cb5057478fe -->
 
 After an owner-requested agent pull, read [AGENTS.md](AGENTS.md) and the [apply procedure](agent-sync/references/other-pc.md). Use the freshly pulled revision and respect any narrower request.
 
 ## What to apply
 
-- Update only these skills in eligible installed clients using the scoped backup and comparison procedure. `messenger-memory-sync`, `upwork-application-pipeline`.
+- Update only these skills in eligible installed clients using the scoped backup and comparison procedure. `linked-memory-search`.
 
 ## Verify and recover
 
@@ -14,5 +14,7 @@ Compare each installed target with the reviewed source and repeat the preview. R
 
 ## Additional steps
 
-- For `messenger-memory-sync`, also copy the portable skill folder to `%USERPROFILE%\.gemini\config\skills\messenger-memory-sync` (when Antigravity CLI config exists) and `%USERPROFILE%\.openclaw\workspace\skills\messenger-memory-sync` (when OpenClaw workspace exists). Run `node --check` on all four `.mjs` files under `messenger-memory-sync/scripts/` and run `openclaw skills list` when OpenClaw is installed. Runtime prerequisites remain local to each PC (`muse-browse-ext.mjs`, `uvx`/`yt-dlp`, `ffmpeg`, and OpenClaw memory workspace); do not copy browser sessions, cookies, or private memory files between machines.
-- For `upwork-application-pipeline`, verify the updated Upwork-Safe CV asset hash with `python upwork-application-pipeline/scripts/verify_canonical_upwork_safe_cv.py` (expected SHA-256 `440F06CD0B845E7ED24290A251378823AAC12975B71E336D728759B9C72017B1`). No browser, login, or provider changes are required.
+1. On an owner-requested Windows PC setup after pulling, inspect the five files under `linked-memory-search`. Follow the scoped receiving procedure for installed Codex, Claude Code, Antigravity, VS Code and OpenCode. Include the existing Gemini CLI config skills directory and the active OpenClaw workspace skills directory when present. Resolve actual roots on that PC. Copy only this folder into eligible roots. Skip identical copies, preserve customized versions and report conflicts. The generic after-pull reminder installer does not distribute this folder.
+2. Verify each destination's five relative filenames and hashes against this checkout. Repeat the preview and expect no pending compatible changes. With Node.js 24 and built-in SQLite FTS5, run `node ./linked-memory-search/scripts/verify.mjs` from the checkout and from an installed skills root. Expect all six synthetic tests to pass. Where OpenClaw exists, run `openclaw skills info linked-memory-search --json` and check eligibility. Report missing prerequisites and any client that requires a new session.
+3. Keep the current Unified Memory MCP as the preferred route. The bundled offline fallback works with that PC's own authorized records. Use `SKILL.md` to resolve the local OpenClaw and CODEXENCE roots during private recall. Fixture tests are sufficient for the pull. Never transfer notes, databases, graphs, caches, environment files or machine-specific paths. No server patch, login, new service, hook or restart is needed.
+4. For rollback, restore only a previously backed-up skill copy after checking for further edits. For a new installation, move only the unchanged new skill outside the active skills root. Leave local data and the native MCP untouched. For a machine that skipped earlier revisions, review those handoffs as well.
